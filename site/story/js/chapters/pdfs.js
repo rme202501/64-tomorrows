@@ -13,7 +13,7 @@ const CAPTIONS = [
   "Further out, the real distribution spreads wider. The app's spike stays just as sharp.",
   "Same forecast, two distributions. The app's spike claims a certainty the real forecast doesn't have.",
 ];
-const APP_SD = 0.45;
+const APP_SD = 0.25;
 
 const capSoft = (v, cap) => v / (1 + (v / cap) ** 10) ** (1 / 10);
 
@@ -259,7 +259,7 @@ export default {
     const { g, xOf, spike, mobile } = Lo;
     const s = this.days[i];
     const xc = xOf(s.p50);
-    const sd = Math.max(1.4, xOf(s.p50 + APP_SD) - xc);
+    const sd = Math.max(1, xOf(s.p50 + APP_SD) - xc);
     const top = y0 - spike * st.appear;
     const hot = st.current ? 1 : final;
 
