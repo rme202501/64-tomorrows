@@ -84,7 +84,7 @@ export default {
     this.caps.forEach((el, i) => el.classList.toggle("is-on", i === cap));
     const [a0, b0] = this.slots[0];
     this.legend.classList.toggle("show-wn", p >= a0 + (b0 - a0) * 0.3);
-    this.head.style.setProperty("--pd-in", ease.out(seg(p, 0, 0.06)).toFixed(3));
+    this.head.style.setProperty("--pd-in", "1");
     cancelAnimationFrame(this.raf);
     this.raf = requestAnimationFrame(() => this.draw());
   },
@@ -279,8 +279,8 @@ export default {
     g.fill();
     g.restore();
 
-    if (!st.current || final >= 1) return;
-    const k = 1 - final;
+    if (!st.current || final >= 0.5 || st.appear < 0.5) return;
+    const k = 1;
     g.save();
     g.font = `600 ${mobile ? 11 : 12}px ${FONT.sans}`;
     g.textBaseline = "middle";
@@ -291,14 +291,14 @@ export default {
     const pw = g.measureText(text).width + 16;
     const px = clamp(xc - pw / 2, Lo.xL - 8, Lo.xR + 8 - pw);
     const py = top - ph - 8;
-    g.globalAlpha = k * st.appear;
+    g.globalAlpha = k;
     roundRect(g, px, py, pw, ph, ph / 2);
     g.fillStyle = "#ffffff";
     g.fill();
     g.fillStyle = "#05070d";
     g.fillText(text, px + 8, py + ph / 2 + 0.5);
 
-    const w = ease.out(seg(st.morph, 0.45, 0.9));
+    const w = st.morph >= 0.6 ? 1 : 0;
     if (w > 0) {
       const wt = mobile ? `WeatherNext 3: ${Math.round(s.p10)}-${Math.round(s.p90)}°` : `WeatherNext 3: 8 in 10 between ${Math.round(s.p10)}° and ${Math.round(s.p90)}°`;
       const ww = g.measureText(wt).width + 16;
@@ -324,7 +324,7 @@ export default {
     const s = this.days[i];
     const on = st.current || final > 0;
     g.save();
-    g.globalAlpha = st.label * (on ? 1 : 0.62);
+    g.globalAlpha = on ? 1 : 0.85;
     g.textBaseline = "alphabetic";
     g.textAlign = "left";
     g.fillStyle = "#f4f1ea";
@@ -335,10 +335,9 @@ export default {
     g.fillText(s.day.range.toUpperCase(), 0, y0 + (mobile ? 9 : 11));
     g.restore();
 
-    const k = st.morph;
-    if (k <= 0) return;
+    if (st.morph < 0.4) return;
     g.save();
-    g.globalAlpha = k * (on ? 1 : 0.7);
+    g.globalAlpha = on ? 1 : 0.85;
     const lo = Math.round(s.min);
     const hi = Math.round(s.max);
     const x = xR + (mobile ? 8 : 14);

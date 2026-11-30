@@ -1,4 +1,4 @@
-import { clamp, lerp, seg, ease, smoothstep, tempColor, rng, el } from "../util.js";
+import { clamp, lerp, seg, ease, smoothstep, tempColor, rng, el, reveal } from "../util.js";
 import { lorenzRuns } from "../why/lorenz.js";
 
 const DAYS = 15;
@@ -151,15 +151,12 @@ function render(p, ctx) {
     const b = STEPS[k + 1];
     const fin = k === 0 ? smoothstep(0, 0.03, p) : smoothstep(a - 0.005, a + 0.025, p);
     const fout = k === st.caps.length - 1 ? 1 : 1 - smoothstep(b - 0.03, b - 0.005, p);
-    const o = Math.min(fin, fout);
-    c.style.opacity = o.toFixed(3);
-    c.style.transform = `translate3d(0,${((1 - fin) * 12 - (1 - fout) * 8).toFixed(1)}px,0)`;
-    c.style.visibility = o > 0.001 ? "visible" : "hidden";
+    reveal(c, Math.min(fin, fout), { dy: 12, th: 0.05 });
   });
 
   const realIn = seg(p, 0.57, 0.69);
-  st.keys[0].style.opacity = smoothstep(0.34, 0.4, p).toFixed(3);
-  st.keys[1].style.opacity = smoothstep(0.56, 0.6, p).toFixed(3);
+  reveal(st.keys[0], smoothstep(0.34, 0.4, p));
+  reveal(st.keys[1], smoothstep(0.56, 0.6, p));
 
   if (!G) return;
   const g = st.canvas.getContext("2d");

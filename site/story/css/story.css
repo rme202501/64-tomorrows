@@ -68,7 +68,8 @@ body {
   pointer-events: none;
   overflow: hidden;
 }
-.layer.is-active { visibility: visible; }
+.layer { transition: opacity 0.4s var(--ease-out), visibility 0s linear 0.4s; }
+.layer.is-active { visibility: visible; transition: opacity 0.4s var(--ease-out), visibility 0s; }
 .layer.is-active.is-interactive { pointer-events: auto; }
 .layer.is-active.is-interactive .passthrough { pointer-events: none; }
 
@@ -356,3 +357,7 @@ body.is-synthetic #archive-tag { opacity: 0; }
   }
   .st-cap small { margin-top: 6px; font-size: 13px; }
 }
+
+.rv { transition: opacity 0.45s var(--ease-out), transform 0.45s var(--ease-out) !important; }
+.rv-o { transition: opacity 0.45s var(--ease-out) !important; }
+@media (prefers-reduced-motion: reduce) { .rv, .rv-o { transition: opacity 0.2s linear !important; } }

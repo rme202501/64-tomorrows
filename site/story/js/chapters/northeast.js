@@ -201,7 +201,7 @@ export default {
 
   update(p, ctx) {
     this.p = p;
-    this.layer.style.opacity = String(clamp((1 - p) / FADE));
+    this.layer.style.opacity = 1 - p > FADE / 2 ? "1" : "0";
     this.auto.update(p, ctx.reduced);
     this.apply();
   },

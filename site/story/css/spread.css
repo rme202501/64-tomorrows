@@ -62,7 +62,7 @@
   transition: color 0.25s linear;
 }
 .sp-val { min-width: 1.15ch; text-align: left; }
-.sp-deg { font-weight: 400; font-size: 0.5em; line-height: 1; margin: 0.06em 0 0 0.04em; opacity: 0.8; }
+.sp-deg { font-weight: 400; font-size: 0.5em; line-height: 1; margin: 0.06em 0 0 0.04em; }
 .sp-num-label {
   margin: 10px 0 0;
   font: 500 clamp(14px, 1.3vw, 16px)/1.3 var(--sans);

@@ -1,4 +1,4 @@
-import { lerp, seg, ease, smoothstep, fmtLongDow, fmtDate, fmtHour, loop } from "../util.js";
+import { lerp, seg, ease, smoothstep, fmtLongDow, fmtDate, fmtHour, loop, reveal } from "../util.js";
 import { WindScene } from "../spread/windscene.js";
 
 const DAYS = [1, 5, 10, 15];
@@ -116,13 +116,10 @@ function update(p, ctx) {
   const gap = Math.round(w.vals[2] - w.vals[0]);
   st.take.textContent = `Gap between calm and windy: ${gap} mph. It grows the further out you look.`;
 
-  const hIn = ease.out(seg(p, 0.02, 0.1));
-  st.head.style.opacity = hIn;
-  st.head.style.transform = `translate3d(0,${(1 - hIn) * -16}px,0)`;
+  reveal(st.head, seg(p, 0, 0.02), { dy: -16 });
   st.panels.forEach((el, i) => {
-    const t = ease.out(seg(p, 0.03 + i * 0.025, 0.12 + i * 0.025));
-    el.style.opacity = t;
-    el.style.transform = `translate3d(0,${(1 - t) * 48}px,0) scale(${lerp(0.97, 1, t)})`;
+    el.style.setProperty("transition-delay", `${i * 90}ms`, "important");
+    reveal(el, 1, { dy: 48 });
   });
 
   if (ctx.reduced) st.scenes.forEach((s) => { s.step(1); s.draw(); });

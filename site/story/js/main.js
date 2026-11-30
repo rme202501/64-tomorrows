@@ -5,8 +5,7 @@ import { clamp, scrollLock } from "./util.js";
  * Chapter contract (js/chapters/<id>.js, default export):
  *   length       scroll length in viewport heights (default 3)
  *   interactive  true if the layer needs pointer events while active
- *   fade         false to manage layer opacity yourself (default: crossfade over ~0.4 viewport at each end)
- *   fadeIn       viewport heights to fade in over, when it should differ from the default
+ *   fade         false to manage layer opacity yourself (default: a short timed crossfade on enter and leave)
  *   gates        progress values where an autoplay starts; a fast scroll that overshoots one is pulled back to it
  *   mount(layer, ctx)          build DOM once (called lazily before the chapter is reached)
  *   update(p, ctx)             scroll progress 0..1 inside the chapter, only while active
@@ -24,7 +23,6 @@ const TITLES = {
   care: "Do you care?", jacket: "Walking to class", party: "A lawn party", finale: "Takeaways",
 };
 
-const FADE_VH = 0.45;
 const SMOOTH_S = 0.12;
 
 gsap.registerPlugin(ScrollTrigger);
@@ -169,15 +167,11 @@ async function boot() {
   chapters.forEach((ch) => io.observe(ch.section));
   mount(chapters[0]);
 
+  /* Layers crossfade on a timer (CSS transition on .layer) so text is never parked half transparent by scroll. */
   const applyFade = (ch) => {
-    if (ch.mod.fade === false) return;
-    const f = (FADE_VH * window.innerHeight) / Math.max(1, ch.span);
-    const fIn = ((ch.mod.fadeIn ?? FADE_VH) * window.innerHeight) / Math.max(1, ch.span);
-    const p = ch.shown;
-    const fadeIn = ch === chapters[0] ? 1 : clamp(p / fIn);
-    const fadeOut = ch === chapters[chapters.length - 1] ? 1 : clamp((1 - p) / f);
-    const o = Math.min(fadeIn, fadeOut).toFixed(3);
-    if (ch.opacity !== o) { ch.opacity = o; ch.layer.style.opacity = o; }
+    if (ch.mod.fade === false || ch.opacity === "1") return;
+    ch.opacity = "1";
+    ch.layer.style.opacity = "1";
   };
 
   const render = (ch) => {

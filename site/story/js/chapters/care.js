@@ -82,7 +82,7 @@ export default {
   },
 
   update(p, ctx) {
-    this.layer.style.opacity = Math.min(1, p / 0.25, (1 - p) / 0.25).toFixed(3);
+    this.layer.style.opacity = p < 0.86 ? "1" : "0";
     this.auto.update(p, ctx.reduced);
   },
 

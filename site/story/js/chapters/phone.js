@@ -1,4 +1,4 @@
-import { el, seg, lerp, ease, clamp, autoplay } from "../util.js";
+import { el, seg, lerp, ease, clamp, autoplay, reveal } from "../util.js";
 import { buildApp, SCREEN_W, SCREEN_H } from "../phone/app.js";
 
 const BEZEL = 10;
@@ -74,8 +74,9 @@ function render(p, ctx) {
   setO(app.lock, 1 - lockOut);
   setT(app.lock, `translate3d(0, ${(-24 * lockOut).toFixed(1)}px, 0) scale(${lerp(1, 0.96, lockOut).toFixed(4)})`);
 
+  const lag = Math.min(0.022, 0.03 / Math.max(1, app.stagger.length - 1));
   app.stagger.forEach((node, k) => {
-    const a = 0.46 + k * 0.022;
+    const a = 0.46 + k * lag;
     const t = ease.out(seg(p, a, a + 0.08));
     setO(node, t);
     setT(node, `translate3d(0, ${((1 - t) * 22).toFixed(1)}px, 0)`);
@@ -129,9 +130,7 @@ function render(p, ctx) {
 
   ui.caps.forEach((node, k) => {
     const [a, b] = CAPS[k].at;
-    const t = Math.min(seg(p, a, a + 0.05), 1 - seg(p, b - 0.05, b));
-    setO(node, ease.inOut(t));
-    setT(node, `translate3d(0, ${((1 - t) * 12).toFixed(1)}px, 0)`);
+    reveal(node, Math.min(seg(p, a, a + 0.05), 1 - seg(p, b - 0.05, b)), { dy: 12 });
   });
 }
 

@@ -143,8 +143,6 @@ export default {
       const t = ease.out(seg(q, line.at, line.at + 0.1));
       setStyle(line.node, "opacity", t.toFixed(3));
       setStyle(line.node, "transform", `translate3d(0, ${((1 - t) * 14).toFixed(1)}px, 0)`);
-      const dim = li < 2 ? 1 - 0.4 * seg(q, LINES[2].at, LINES[2].at + 0.08) : 1;
-      setStyle(line.node, "--dim", dim.toFixed(3));
     });
     const e = ease.out(seg(q, P_EXPLORE, P_EXPLORE + 0.1));
     setStyle(this.explore, "opacity", e.toFixed(3));

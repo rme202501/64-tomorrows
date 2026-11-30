@@ -1,5 +1,5 @@
 import {
-  el, seg, lerp, ease, clamp, glyph, tempColor, fmtDow, fmtHour, fmtDate, localHourOf, CONDITION_LABEL, loop, autoplay,
+  el, seg, lerp, ease, clamp, glyph, tempColor, fmtDow, fmtHour, fmtDate, localHourOf, CONDITION_LABEL, loop, autoplay, reveal,
 } from "../util.js";
 import { nowState, memberCondition, rainColor, windColor, luminance, smoothTo, skyGradient } from "../phone/kit.js";
 
@@ -178,10 +178,11 @@ function frame(dt) {
     const sc = lerp(0.45, 1, k) * gs;
     setStyle(t, "t", "transform", `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`);
     let o = k;
-    if (i !== hi && i !== lo) o *= 1 - 0.45 * ex;
     o *= 1 - 0.9 * fA * (1 - fB);
     if (i === med && fg > 0) o = 0;
     setStyle(t, "o", "opacity", o.toFixed(3));
+    const muted = ex > 0.5 && i !== hi && i !== lo;
+    if (t.muted !== muted) { t.muted = muted; t.node.classList.toggle("is-muted", muted); }
 
     const bg = `rgb(${t.rgb[0] | 0}, ${t.rgb[1] | 0}, ${t.rgb[2] | 0})`;
     setStyle(t, "bg", "backgroundColor", bg);
@@ -265,28 +266,23 @@ function renderPanel(p, lead, date, hour, lo, hi, key) {
 
   const range = fmtRange(lo, hi, key);
   if (P.rangeText !== range) { P.rangeText = range; P.rangeVal.innerHTML = range; }
-  const r = seg(p, 0.5, 0.58);
-  P.range.style.opacity = (r * (1 - seg(p, 0.73, 0.77))).toFixed(3);
-  P.range.style.transform = `translate3d(0, ${((1 - ease.out(r)) * 16).toFixed(1)}px, 0)`;
+  reveal(P.range, seg(p, 0.5, 0.54) * (1 - seg(p, 0.73, 0.77)), { dy: 16 });
 
   const caps = [
-    seg(p, 0.145, 0.18) * (1 - seg(p, 0.3, 0.34)),
-    seg(p, 0.32, 0.36) * (1 - seg(p, 0.5, 0.54)),
-    seg(p, 0.52, 0.56) * (1 - seg(p, 0.71, 0.75)),
+    seg(p, 0.14, 0.15) * (1 - seg(p, 0.3, 0.34)),
+    seg(p, 0.3, 0.34) * (1 - seg(p, 0.5, 0.54)),
+    seg(p, 0.5, 0.54) * (1 - seg(p, 0.71, 0.75)),
   ];
-  P.caps.forEach((c, k) => {
-    c.style.opacity = caps[k].toFixed(3);
-    c.style.transform = `translate3d(0, ${((1 - caps[k]) * 8).toFixed(1)}px, 0)`;
-  });
+  P.caps.forEach((c, k) => reveal(c, caps[k], { dy: 8 }));
 
-  const headIn = seg(p, 0.14, 0.19);
+  const headIn = seg(p, 0.14, 0.15);
   const out = 1 - seg(p, 0.72, 0.76);
-  P.head.style.opacity = (headIn * out).toFixed(3);
-  P.scrub.style.opacity = (headIn * out).toFixed(3);
-  P.chips.style.opacity = headIn.toFixed(3);
-  P.hint.style.opacity = (headIn * (1 - seg(p, 0.72, 0.76))).toFixed(3);
+  reveal(P.head, headIn * out);
+  reveal(P.scrub, headIn * out);
+  reveal(P.chips, headIn);
+  reveal(P.hint, headIn * out);
   P.chips.style.pointerEvents = headIn > 0.5 ? "auto" : "none";
-  S.foot.style.opacity = (headIn * 0.9).toFixed(3);
+  reveal(S.foot, headIn);
 }
 
 function renderCallouts(ex, hi, lo, key, place) {
@@ -301,8 +297,8 @@ function renderCallouts(ex, hi, lo, key, place) {
     if (c.__below !== below) { c.__below = below; c.classList.toggle("is-below", below); }
     const cx = clamp(x + geo.tile / 2, 70, geo.vw - 70);
     const cy = below ? y + geo.tile + 8 : y - 8;
-    c.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) translate(-50%, ${below ? "0" : "-100%"}) scale(${lerp(0.9, 1, ex).toFixed(3)})`;
-    c.style.opacity = ex.toFixed(3);
+    c.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) translate(-50%, ${below ? "0" : "-100%"})`;
+    reveal(c, ex);
   });
 }
 

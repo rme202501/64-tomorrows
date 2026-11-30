@@ -1,4 +1,4 @@
-import { clamp, lerp, seg, ease, smoothstep, tempColor, fmtDow, fmtHour } from "../util.js";
+import { clamp, lerp, seg, ease, smoothstep, tempColor, fmtDow, fmtHour, reveal } from "../util.js";
 import { createSpreadChart } from "../spread/chart.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -206,19 +206,11 @@ function update(p, ctx) {
   const members = data.membersAt("t2m", lead);
 
   CAPS.forEach(([a0, a1, b0, b1], k) => {
-    const op = smoothstep(a0, a1, p) * (1 - smoothstep(b0, b1, p));
-    const el = st.caps[k];
-    el.style.opacity = op;
-    el.style.transform = `translate3d(0,${(1 - smoothstep(a0, a1, p)) * 12}px,0)`;
+    reveal(st.caps[k], smoothstep(a0, a1, p) * (1 - smoothstep(b0, b1, p)), { dy: 12 });
   });
 
-  const rIn = ease.out(seg(p, 0.08, 0.18));
-  st.readout.style.opacity = rIn;
-  st.readout.style.transform = `translate3d(0,${(1 - rIn) * 16}px,0)`;
-
-  const cIn = ease.out(seg(p, 0.1, 0.2));
-  st.chartBox.style.opacity = cIn;
-  st.chartBox.style.transform = `translate3d(0,${(1 - cIn) * 40}px,0)`;
+  reveal(st.readout, seg(p, 0.06, 0.12), { dy: 16 });
+  reveal(st.chartBox, seg(p, 0.08, 0.14), { dy: 40 });
 
   st.val.textContent = Math.round(spread);
   st.num.style.color = spreadColor(u);

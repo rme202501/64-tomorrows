@@ -1,4 +1,4 @@
-import { el, seg, ease, localHourOf, fmtDate } from "../util.js";
+import { el, seg, localHourOf, fmtDate, reveal } from "../util.js";
 
 const START_HOUR = -4.25;
 const SPAN_H = 12;
@@ -13,14 +13,6 @@ function letters(text, delay0, stagger) {
     if (c === " ") return '<span class="sp"></span>';
     return `<span class="ch" style="animation-delay:${(delay0 + stagger * k++).toFixed(2)}s">${c}</span>`;
   }).join("");
-}
-
-function setO(node, v) {
-  const s = v.toFixed(3);
-  if (node.__o !== s) { node.__o = s; node.style.opacity = s; }
-}
-function setT(node, v) {
-  if (node.__t !== v) { node.__t = v; node.style.transform = v; }
 }
 
 /** the weather this forecast's median member shows at a Date */
@@ -78,13 +70,11 @@ export default {
     const { world, hud, data } = ctx;
 
     const out = seg(p, 0.03, 0.17);
-    setO(ui.head, 1 - ease.inOut(out));
-    setT(ui.head, `translate3d(0, ${(-ease.in(out) * 90).toFixed(1)}px, 0) scale(${(1 - out * 0.04).toFixed(4)})`);
-    setO(ui.cueWrap, 1 - seg(p, 0, 0.05));
+    reveal(ui.head, 1 - out, { dy: -60 });
+    reveal(ui.cueWrap, 1 - seg(p, 0, 0.05));
 
     const cap = Math.min(seg(p, 0.24, 0.32), 1 - seg(p, 0.7, 0.78));
-    setO(ui.caption, ease.inOut(cap));
-    setT(ui.caption, `translate3d(-50%, ${((1 - cap) * 14).toFixed(1)}px, 0)`);
+    reveal(ui.caption, cap, { base: "translateX(-50%)", dy: 14 });
 
     const tp = seg(p, 0.08, 0.97);
     const date = new Date(t0 + tp * SPAN_H * 3600e3);

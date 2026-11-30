@@ -225,3 +225,20 @@ export function autoplay(render, stages, { rewind = 0.45 } = {}) {
     kill,
   };
 }
+
+/**
+ * Shows or hides text on a timer instead of tracking scroll, so it is never left half transparent.
+ * `t` is the old scroll-driven opacity; the node is fully shown once it reaches `th`, and fully hidden below it.
+ * With `dy` (px slide while hidden) and/or `base` (a transform kept either way) the transform eases too;
+ * without them only opacity is touched, so callers can keep animating the transform every frame.
+ */
+export function reveal(node, t, { th = 0.5, dy = 0, base = "" } = {}) {
+  const on = t >= th;
+  if (node.__rv === on) return on;
+  node.__rv = on;
+  const moves = !!(dy || base);
+  node.classList.add(moves ? "rv" : "rv-o");
+  node.style.opacity = on ? "1" : "0";
+  if (moves) node.style.transform = `${base} ${on || !dy ? "" : `translate3d(0, ${dy}px, 0)`}`.trim() || "none";
+  return on;
+}

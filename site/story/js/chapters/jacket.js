@@ -361,7 +361,7 @@ export default {
   renderMorning(q) {
     const phone = ease.out(seg(q, 0, 0.16));
     const verdict = ease.out(seg(q, 0.2, 0.32));
-    const door = ease.out(seg(q, 0.3, 0.42)) * (1 - 0.65 * seg(q, 0.82, 1));
+    const door = ease.out(seg(q, 0.3, 0.42)) * (this.morningJacket ? 1 - ease.inOut(seg(q, 0.8, 0.92)) : 1);
     const flyT = seg(q, 0.48, 0.74);
     setStyle(this.morningEl, "--phone", phone.toFixed(3));
     setStyle(this.morningEl, "--verdict", verdict.toFixed(3));
