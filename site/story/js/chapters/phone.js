@@ -137,6 +137,7 @@ function render(p, ctx) {
 
 export default {
   length: 3,
+  gates: [0.03, 0.4],
 
   mount(layer, ctx) {
     const app = buildApp(ctx.data);

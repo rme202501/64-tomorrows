@@ -1,4 +1,4 @@
-import { clamp } from "../util.js";
+import { clamp, scrollLock } from "../util.js";
 
 export const SVGNS = "http://www.w3.org/2000/svg";
 
@@ -81,7 +81,9 @@ export function setNumber(node, v, format = (x) => String(Math.round(x))) {
 export function scrollToProgress(id, p, smooth = true) {
   const s = document.getElementById(`ch-${id}`);
   if (!s) return;
-  const y = s.offsetTop + clamp(p) * (s.offsetHeight - innerHeight);
+  scrollLock.releaseAll();
+  const span = s.nextElementSibling ? s.offsetHeight : s.offsetHeight - innerHeight;
+  const y = s.offsetTop + clamp(p) * span;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.scrollTo({ top: Math.round(y), behavior: smooth && !reduced ? "smooth" : "auto" });
 }

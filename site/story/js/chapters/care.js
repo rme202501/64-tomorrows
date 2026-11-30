@@ -28,6 +28,7 @@ const SHRUG = `
 
 export default {
   length: 2.2,
+  gates: [0.04],
   fade: false,
 
   mount(layer, ctx) {

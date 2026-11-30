@@ -130,14 +130,7 @@
   will-change: transform;
   transition: color 0.3s, box-shadow 0.4s var(--ease-out);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-}
-.g64-tile::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.16));
-  pointer-events: none;
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.16));
 }
 .g64-tile.is-light { color: #121621; }
 .g64-g { position: absolute; top: calc(var(--tile) * 0.09); left: calc(var(--tile) * 0.09); line-height: 0; }

@@ -1,4 +1,5 @@
 import { el, clamp, lerp, rng, tempColor, loop } from "../util.js";
+const setText = (node, t) => { if (node.textContent !== t) node.textContent = t; };
 import { roundRect, FONT } from "../pdfs/common.js";
 
 /*
@@ -21,8 +22,16 @@ const STEPS = [
   { day: 2.5, html: "For a few days they travel together. The tiny differences are growing, just too small to see." },
   { day: 6, html: "Then the differences double, and double again. The swarm stretches into a ribbon." },
   { day: 10, html: "Now the dots are scattered over both wings. Same physics, same starting guess, completely different weather." },
-  { day: MAX_DAY, html: "This is why the 64 WeatherNext forecasts agree about tomorrow and argue about day 15. <em>Tap the loop</em> to release a new swarm anywhere, or shrink the starting difference." },
+  { day: MAX_DAY, html: "This is why the 64 WeatherNext forecasts agree about tomorrow and argue about day 15. <em>Drag</em> to spin the loop, <em>tap</em> it to release a new swarm, or reshape the starting cloud below." },
 ];
+
+const SHAPES = [
+  { id: "cloud", label: "Cloud", note: "Every reading a little off, in every direction." },
+  { id: "line", label: "Line", note: "Only one reading is uncertain. The rest are perfect." },
+  { id: "camps", label: "Two camps", note: "Two groups of observations that disagree slightly." },
+];
+const Z0 = 25;
+const R_VIEW = 26;
 
 const SLIDER = { min: -6, max: -0.3, value: -2 };
 
@@ -93,6 +102,13 @@ export function createChaosExplorer(ctx) {
             <button type="button" class="btn is-primary cx-play"><span class="cx-play-icon" aria-hidden="true"></span><span class="cx-play-label">Pause</span></button>
             <button type="button" class="btn cx-restart">Restart</button>
           </div>
+          <div class="cx-shape">
+            <span class="cx-shape-head">Shape of today's 64 starting points</span>
+            <div class="cx-seg" role="radiogroup" aria-label="Shape of the starting points">
+              ${SHAPES.map((sh, k) => `<button type="button" role="radio" class="cx-seg-btn" data-shape="${sh.id}" aria-checked="${k === 0}">${sh.label}</button>`).join("")}
+            </div>
+            <p class="cx-shape-note">${SHAPES[0].note}</p>
+          </div>
           <label class="cx-slider">
             <span class="cx-slider-head"><span>How different the 64 starts are</span><b class="cx-eps t-num"></b></span>
             <input type="range" min="${SLIDER.min}" max="${SLIDER.max}" step="0.05" value="${SLIDER.value}">
@@ -109,7 +125,12 @@ export function createChaosExplorer(ctx) {
             <p class="cx-spread"><b class="t-num">0°</b> between coldest and warmest</p>
           </div>
           <div class="cx-wings" aria-hidden="true"><span class="is-cold">colder wing</span><span class="is-warm">warmer wing</span></div>
-          <div class="cx-hint" aria-hidden="true">Tap the loop to start a new swarm there</div>
+          <div class="cx-hint" aria-hidden="true">Drag to rotate · tap the loop to start a new swarm</div>
+          <button type="button" class="btn cx-reset-view" hidden>Reset view</button>
+          <figure class="cx-zoom" aria-hidden="true">
+            <canvas class="cx-zoom-canvas"></canvas>
+            <figcaption>Today, zoomed in <b class="cx-zoom-x t-num"></b></figcaption>
+          </figure>
         </div>
         <div class="cx-bottom">
           <figure class="cx-card cx-strip-card">
@@ -141,11 +162,20 @@ export function createChaosExplorer(ctx) {
     eps: q(".cx-eps"),
     hint: q(".cx-hint"),
     close: q(".cx-close"),
+    segs: [...root.querySelectorAll(".cx-seg-btn")],
+    shapeNote: q(".cx-shape-note"),
+    resetView: q(".cx-reset-view"),
+    zoom: q(".cx-zoom-canvas"),
+    zoomX: q(".cx-zoom-x"),
   };
 
   const ghost = attractor(26000);
   const state = new Float64Array(N * 3);
-  const trails = new Float32Array(N * TRAIL * 2);
+  const trails = new Float32Array(N * TRAIL * 3);
+  const start = new Float64Array(N * 3);
+  const view = { yaw: 0, pitch: 0 };
+  let shape = "cloud";
+  let ghostDirty = true;
   let trailHead = 0;
   let trailLen = 0;
   let day = 0;
@@ -178,50 +208,90 @@ export function createChaosExplorer(ctx) {
   function layout() {
     const main = fitCanvas(dom.canvas);
     const mobile = main.w < 560;
-    const pad = mobile ? 18 : 40;
+    const pad = mobile ? 14 : 34;
     const top = mobile ? 70 : 92;
     const bottom = mobile ? 34 : 46;
-    const xr = [-21, 21];
-    const zr = [2, 50];
-    const s = Math.min((main.w - 2 * pad) / (xr[1] - xr[0]), (main.h - top - bottom) / (zr[1] - zr[0]));
+    const sc = Math.min((main.w - 2 * pad) / (2 * R_VIEW), (main.h - top - bottom) / (2 * R_VIEW));
     const cx = main.w / 2;
     const cy = top + (main.h - top - bottom) / 2;
-    const px = (x) => cx + x * s;
-    const py = (z) => cy - (z - (zr[0] + zr[1]) / 2) * s;
-
     const off = document.createElement("canvas");
     off.width = main.g.canvas.width;
     off.height = main.g.canvas.height;
+    L = { main, mobile, cx, cy, s: sc, off, strip: fitCanvas(dom.strip), chart: fitCanvas(dom.chart), zoom: fitCanvas(dom.zoom) };
+    ghostDirty = true;
+  }
+
+  const out = new Float64Array(3);
+  /** world (x, y, z) to screen (X, Y) plus depth, through the current yaw/pitch */
+  function project(x, y, z, o = out) {
+    const cyw = Math.cos(view.yaw);
+    const syw = Math.sin(view.yaw);
+    const cp = Math.cos(view.pitch);
+    const sp = Math.sin(view.pitch);
+    const zc = z - Z0;
+    const xr = x * cyw - y * syw;
+    const d = x * syw + y * cyw;
+    const zr = zc * cp - d * sp;
+    o[0] = L.cx + xr * L.s;
+    o[1] = L.cy - zr * L.s;
+    o[2] = zc * sp + d * cp;
+    return o;
+  }
+
+  function drawGhost() {
+    const { off, main } = L;
     const og = off.getContext("2d");
     og.setTransform(main.dpr, 0, 0, main.dpr, 0, 0);
+    og.clearRect(0, 0, main.w, main.h);
     og.lineWidth = 0.7;
     og.globalAlpha = 0.16;
     const seg = 400;
-    for (let k = 0; k < ghost.length / 3 - 1; k += seg) {
+    const n = ghost.length / 3 - 1;
+    for (let k = 0; k < n; k += seg) {
       og.beginPath();
-      const end = Math.min(ghost.length / 3 - 1, k + seg);
+      const end = Math.min(n, k + seg);
       og.strokeStyle = tempColor(toF(ghost[k * 3]));
       for (let j = k; j <= end; j++) {
-        const X = px(ghost[j * 3]);
-        const Y = py(ghost[j * 3 + 2]);
-        if (j === k) og.moveTo(X, Y); else og.lineTo(X, Y);
+        project(ghost[j * 3], ghost[j * 3 + 1], ghost[j * 3 + 2]);
+        if (j === k) og.moveTo(out[0], out[1]); else og.lineTo(out[0], out[1]);
       }
       og.stroke();
     }
-    L = { main, mobile, px, py, s, off, strip: fitCanvas(dom.strip), chart: fitCanvas(dom.chart) };
+    ghostDirty = false;
+  }
+
+  function makeStart() {
+    const r = rng(seed++);
+    const gauss = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * Math.PI * r());
+    for (let i = 0; i < N; i++) {
+      const o = i * 3;
+      if (shape === "line") {
+        start[o] = gauss() * 1.4;
+        start[o + 1] = 0;
+        start[o + 2] = 0;
+      } else if (shape === "camps") {
+        const side = i < N / 2 ? -1 : 1;
+        start[o] = side * 1.4 + gauss() * 0.22;
+        start[o + 1] = side * 0.5 + gauss() * 0.22;
+        start[o + 2] = gauss() * 0.22;
+      } else {
+        start[o] = gauss();
+        start[o + 1] = gauss();
+        start[o + 2] = gauss();
+      }
+    }
   }
 
   function reset(newOrigin) {
     if (newOrigin != null) origin = newOrigin;
-    const r = rng(seed++);
-    const gauss = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * Math.PI * r());
+    makeStart();
     const ox = ghost[origin * 3];
     const oy = ghost[origin * 3 + 1];
     const oz = ghost[origin * 3 + 2];
-    for (let i = 0; i < N; i++) {
-      state[i * 3] = ox + gauss() * eps;
-      state[i * 3 + 1] = oy + gauss() * eps;
-      state[i * 3 + 2] = oz + gauss() * eps;
+    for (let i = 0; i < N * 3; i += 3) {
+      state[i] = ox + start[i] * eps;
+      state[i + 1] = oy + start[i + 1] * eps;
+      state[i + 2] = oz + start[i + 2] * eps;
     }
     day = 0;
     trailHead = 0;
@@ -245,11 +315,7 @@ export function createChaosExplorer(ctx) {
 
   function pushTrail() {
     if (!L) return;
-    const o = trailHead * N * 2;
-    for (let i = 0; i < N; i++) {
-      trails[o + i * 2] = L.px(state[i * 3]);
-      trails[o + i * 2 + 1] = L.py(state[i * 3 + 2]);
-    }
+    trails.set(state, trailHead * N * 3);
     trailHead = (trailHead + 1) % TRAIL;
     trailLen = Math.min(TRAIL, trailLen + 1);
   }
@@ -273,31 +339,42 @@ export function createChaosExplorer(ctx) {
     dom.play.dataset.ended = ended ? "1" : "";
   }
 
+  const proj2 = new Float32Array(TRAIL * N * 2);
   function drawMain(t) {
     const { g, w, h } = L.main;
     g.clearRect(0, 0, w, h);
+    if (ghostDirty) drawGhost();
     g.drawImage(L.off, 0, 0, w, h);
     const colors = Array.from({ length: N }, (_, i) => tempColor(toF(state[i * 3])));
 
+    for (let a = 0; a < trailLen; a++) {
+      const slot = (trailHead - trailLen + a + TRAIL * 2) % TRAIL;
+      for (let i = 0; i < N; i++) {
+        const o = (slot * N + i) * 3;
+        project(trails[o], trails[o + 1], trails[o + 2]);
+        proj2[(a * N + i) * 2] = out[0];
+        proj2[(a * N + i) * 2 + 1] = out[1];
+      }
+    }
     for (let a = 1; a < trailLen; a++) {
-      const i0 = (trailHead - trailLen + a - 1 + TRAIL * 2) % TRAIL;
-      const i1 = (trailHead - trailLen + a + TRAIL * 2) % TRAIL;
-      const alpha = (a / trailLen) ** 1.6 * 0.75;
-      g.globalAlpha = alpha;
+      g.globalAlpha = (a / trailLen) ** 1.6 * 0.75;
       g.lineWidth = lerp(0.6, 2, a / trailLen);
       for (let i = 0; i < N; i++) {
         g.strokeStyle = colors[i];
         g.beginPath();
-        g.moveTo(trails[i0 * N * 2 + i * 2], trails[i0 * N * 2 + i * 2 + 1]);
-        g.lineTo(trails[i1 * N * 2 + i * 2], trails[i1 * N * 2 + i * 2 + 1]);
+        g.moveTo(proj2[((a - 1) * N + i) * 2], proj2[((a - 1) * N + i) * 2 + 1]);
+        g.lineTo(proj2[(a * N + i) * 2], proj2[(a * N + i) * 2 + 1]);
         g.stroke();
       }
     }
     g.globalAlpha = 1;
-    const r = L.mobile ? 3 : 4;
-    for (let i = 0; i < N; i++) {
-      const X = L.px(state[i * 3]);
-      const Y = L.py(state[i * 3 + 2]);
+    const r0 = L.mobile ? 3 : 4;
+    const order = Array.from({ length: N }, (_, i) => {
+      project(state[i * 3], state[i * 3 + 1], state[i * 3 + 2]);
+      return { i, X: out[0], Y: out[1], d: out[2] };
+    }).sort((a, b) => a.d - b.d);
+    for (const { i, X, Y, d } of order) {
+      const r = r0 * clamp(1 + d / (R_VIEW * 3), 0.75, 1.3);
       g.fillStyle = colors[i];
       g.globalAlpha = 0.22;
       g.beginPath();
@@ -460,6 +537,7 @@ export function createChaosExplorer(ctx) {
     drawMain(t);
     drawStrip();
     drawChart();
+    drawZoom();
     dom.day.textContent = day < 10 ? day.toFixed(1) : Math.floor(day);
     const sp = spreadF();
     dom.spread.textContent = sp < 1 ? `${sp < 0.1 ? "<0.1" : sp.toFixed(1)}°` : `${Math.round(sp)}°`;
@@ -473,6 +551,7 @@ export function createChaosExplorer(ctx) {
   function updateEps() {
     eps = 10 ** +dom.slider.value;
     dom.eps.textContent = fmtEps(eps);
+
     dom.eps.title = epsWords(eps);
     dom.slider.setAttribute("aria-valuetext", `${fmtEps(eps)}, ${epsWords(eps)}`);
   }
@@ -486,17 +565,98 @@ export function createChaosExplorer(ctx) {
     let bd = Infinity;
     const n = ghost.length / 3 - 1;
     for (let k = 0; k < n; k += 3) {
-      const dx = L.px(ghost[k * 3]) - mx;
-      const dy = L.py(ghost[k * 3 + 2]) - my;
+      project(ghost[k * 3], ghost[k * 3 + 1], ghost[k * 3 + 2]);
+      const dx = out[0] - mx;
+      const dy = out[1] - my;
       const d = dx * dx + dy * dy;
       if (d < bd) { bd = d; best = k; }
     }
-    butterfly = { x: L.px(ghost[best * 3]), y: L.py(ghost[best * 3 + 2]), t: wallT };
+    project(ghost[best * 3], ghost[best * 3 + 1], ghost[best * 3 + 2]);
+    butterfly = { x: out[0], y: out[1], t: wallT };
     dom.hint.classList.add("is-gone");
     reset(best);
   }
 
-  dom.canvas.addEventListener("click", pick);
+  function setView(yaw, pitch) {
+    view.yaw = yaw;
+    view.pitch = clamp(pitch, -1.35, 1.35);
+    ghostDirty = true;
+    dom.resetView.hidden = Math.abs(view.yaw) < 1e-3 && Math.abs(view.pitch) < 1e-3;
+    if (!playing) draw();
+  }
+
+  let drag = null;
+  dom.canvas.addEventListener("pointerdown", (e) => {
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: view.yaw, pitch: view.pitch, moved: false };
+    dom.canvas.setPointerCapture(e.pointerId);
+  });
+  dom.canvas.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      dom.canvas.classList.add("is-dragging");
+      dom.hint.classList.add("is-gone");
+    }
+    setView(drag.yaw + dx * 0.009, drag.pitch + dy * 0.009);
+  });
+  const endDrag = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const wasClick = !drag.moved && e.type === "pointerup";
+    drag = null;
+    dom.canvas.classList.remove("is-dragging");
+    if (wasClick) pick(e);
+  };
+  dom.canvas.addEventListener("pointerup", endDrag);
+  dom.canvas.addEventListener("pointercancel", endDrag);
+  dom.resetView.addEventListener("click", () => {
+    const from = { ...view };
+    gsap.to(from, { yaw: 0, pitch: 0, duration: ctx.reduced ? 0 : 0.6, ease: "power2.inOut", onUpdate: () => setView(from.yaw, from.pitch) });
+  });
+  dom.segs.forEach((b) => b.addEventListener("click", () => {
+    shape = b.dataset.shape;
+    dom.segs.forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+    dom.shapeNote.textContent = SHAPES.find((sh) => sh.id === shape).note;
+    reset();
+  }));
+
+  function drawZoom() {
+    const { g, w, h } = L.zoom;
+    g.clearRect(0, 0, w, h);
+    let m = 0;
+    for (let i = 0; i < N * 3; i++) m = Math.max(m, Math.abs(start[i]));
+    const k = (Math.min(w, h) * 0.4) / Math.max(1e-9, m);
+    const zf = k / (eps * L.s);
+    const p10 = 10 ** Math.floor(Math.log10(zf));
+    setText(dom.zoomX, `×${(Math.round(zf / p10) * p10).toLocaleString("en-US")}`);
+    const cyw = Math.cos(view.yaw);
+    const syw = Math.sin(view.yaw);
+    const cp = Math.cos(view.pitch);
+    const sp = Math.sin(view.pitch);
+    g.strokeStyle = "rgba(244,241,234,0.12)";
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(w / 2, 6);
+    g.lineTo(w / 2, h - 6);
+    g.moveTo(6, h / 2);
+    g.lineTo(w - 6, h / 2);
+    g.stroke();
+    for (let i = 0; i < N; i++) {
+      const x = start[i * 3];
+      const y = start[i * 3 + 1];
+      const z = start[i * 3 + 2];
+      const xr = x * cyw - y * syw;
+      const d = x * syw + y * cyw;
+      const zr = z * cp - d * sp;
+      g.fillStyle = tempColor(52 + x * 6);
+      g.beginPath();
+      g.arc(w / 2 + xr * k, h / 2 - zr * k, 2.6, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+
   dom.play.addEventListener("click", () => {
     if (dom.play.dataset.ended) reset();
     else setPlaying(!playing);
@@ -524,6 +684,7 @@ export function createChaosExplorer(ctx) {
   });
   ro.observe(dom.wrap);
   ro.observe(dom.strip);
+  ro.observe(dom.zoom);
   updateEps();
 
   function open() {

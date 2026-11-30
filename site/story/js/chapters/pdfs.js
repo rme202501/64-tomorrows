@@ -8,11 +8,12 @@ const END = 0.72;
 const H0 = 0.025;
 const DAYS = [1, 5, 10, 15];
 const CAPTIONS = [
-  "The white spike is the one number your app shows for tomorrow's high.",
-  "The 64 forecasts spread into a curve. The taller it is, the more of the 64 land on that temperature.",
-  "Further out, the curve gets wider: more highs are possible.",
-  "The app still shows one number. The forecast does not.",
+  "Think of each forecast as a probability distribution: how likely every possible high is. Your app shows one number, so all of its probability sits in a single spike.",
+  "WeatherNext 3's 64 forecasts give the real distribution. Where the curve is taller, more of the 64 land on that temperature.",
+  "Further out, the real distribution spreads wider. The app's spike stays just as sharp.",
+  "Same forecast, two distributions. The app's spike claims a certainty the real forecast doesn't have.",
 ];
+const APP_SD = 0.45;
 
 const capSoft = (v, cap) => v / (1 + (v / cap) ** 10) ** (1 / 10);
 
@@ -26,14 +27,19 @@ export default {
         <header class="pd-head">
           <p class="t-kicker">Highest temperature in each 24-hour stretch, Harvard Yard</p>
           <h2 class="t-title pd-title">One number, or a whole curve?</h2>
+          <div class="pd-legend">
+            <span class="pd-key is-app"><svg viewBox="0 0 28 18" aria-hidden="true"><path d="M2 17H11.6Q13.4 17 13.7 1.2Q14 0.5 14.3 1.2Q14.6 17 16.4 17H26"/></svg><b>Your app</b><span>one number, all the probability on it</span></span>
+            <span class="pd-key is-wn"><svg viewBox="0 0 28 18" aria-hidden="true"><defs><linearGradient id="pd-key-g" x1="0" x2="1"><stop offset="0" stop-color="#6fb0ff"/><stop offset=".55" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff7a45"/></linearGradient></defs><path d="M1 17C7 17 9 4 14 4S21 17 27 17Z"/></svg><b>WeatherNext 3</b><span>the true distribution, from 64 forecasts</span></span>
+          </div>
           <div class="pd-caps">${CAPTIONS.map((c) => `<p class="t-caption pd-cap">${c}</p>`).join("")}</div>
         </header>
-        <div class="pd-plot"><canvas class="pd-canvas" role="img" aria-label="Probability curves of the daily high temperature for each forecast day, widening with lead time, each with a single spike for the app's forecast."></canvas></div>
+        <div class="pd-plot"><canvas class="pd-canvas" role="img" aria-label="For each forecast day, two probability distributions of the daily high: the weather app's single spike, and WeatherNext 3's curve from 64 forecasts, which widens with lead time."></canvas></div>
       </div>`;
     this.layer = layer;
     this.canvas = layer.querySelector(".pd-canvas");
     this.caps = [...layer.querySelectorAll(".pd-cap")];
     this.head = layer.querySelector(".pd-head");
+    this.legend = layer.querySelector(".pd-legend");
     this.ctx = ctx;
     this.p = 0;
     this.days = windowDays(ctx.data, DAYS).map(dayStats);
@@ -76,6 +82,8 @@ export default {
     ctx.veil(1);
     const cap = this.capBreaks.filter((b) => p >= b).length;
     this.caps.forEach((el, i) => el.classList.toggle("is-on", i === cap));
+    const [a0, b0] = this.slots[0];
+    this.legend.classList.toggle("show-wn", p >= a0 + (b0 - a0) * 0.3);
     this.head.style.setProperty("--pd-in", ease.out(seg(p, 0, 0.06)).toFixed(3));
     cancelAnimationFrame(this.raf);
     this.raf = requestAnimationFrame(() => this.draw());
@@ -217,8 +225,9 @@ export default {
     g.closePath();
     g.fillStyle = "#05070d";
     g.fill();
+    const emerge = ease.out(clamp(st.morph / 0.2));
     g.save();
-    g.globalAlpha = lerp(0.55, 1, st.morph);
+    g.globalAlpha = emerge;
     g.fillStyle = Lo.grad;
     g.fill();
     g.restore();
@@ -235,6 +244,7 @@ export default {
       if (j === 0) g.moveTo(x, ys[j]); else g.lineTo(x, ys[j]);
     }
     g.save();
+    g.globalAlpha = emerge;
     g.strokeStyle = Lo.gradLine;
     g.lineWidth = st.current ? 2 : 1.4;
     g.stroke();
@@ -248,45 +258,64 @@ export default {
     const Lo = this.layout;
     const { g, xOf, spike, mobile } = Lo;
     const s = this.days[i];
-    const x = Math.round(xOf(s.p50)) + 0.5;
+    const xc = xOf(s.p50);
+    const sd = Math.max(1.4, xOf(s.p50 + APP_SD) - xc);
     const top = y0 - spike * st.appear;
     const hot = st.current ? 1 : final;
-    const alpha = lerp(0.42, 1, hot);
+
     g.save();
-    g.globalAlpha = alpha;
-    g.strokeStyle = "#ffffff";
-    g.lineWidth = lerp(1.1, 2, hot);
     g.beginPath();
-    g.moveTo(x, y0);
-    g.lineTo(x, top);
-    g.stroke();
-    g.beginPath();
-    g.arc(x, top, lerp(2, 3.2, hot), 0, Math.PI * 2);
+    g.moveTo(xc - 4 * sd, y0);
+    for (let k = -40; k <= 40; k++) {
+      const u = k / 10;
+      g.lineTo(xc + u * sd, y0 - (y0 - top) * Math.exp(-0.5 * u * u));
+    }
+    g.lineTo(xc + 4 * sd, y0);
+    g.closePath();
+    g.globalAlpha = lerp(0.5, 1, hot);
+    g.shadowColor = "rgba(255,255,255,0.55)";
+    g.shadowBlur = st.current ? 14 : 6;
     g.fillStyle = "#ffffff";
     g.fill();
     g.restore();
 
-    if (st.current && final < 1) {
-      const k = 1 - final;
-      const text = `Your app  ${Math.round(s.p50)}°`;
-      g.save();
-      g.font = `600 ${mobile ? 11 : 12}px ${FONT.sans}`;
-      const tw = g.measureText(text).width;
-      const pw = tw + 16;
-      const ph = mobile ? 20 : 22;
-      let px = x - pw / 2;
-      px = clamp(px, Lo.xL - 8, Lo.xR + 8 - pw);
-      const py = top - ph - 8;
-      g.globalAlpha = k * st.appear;
-      roundRect(g, px, py, pw, ph, ph / 2);
-      g.fillStyle = "#ffffff";
+    if (!st.current || final >= 1) return;
+    const k = 1 - final;
+    g.save();
+    g.font = `600 ${mobile ? 11 : 12}px ${FONT.sans}`;
+    g.textBaseline = "middle";
+    g.textAlign = "left";
+    const ph = mobile ? 20 : 22;
+
+    const text = `Your app: ${Math.round(s.p50)}°, nothing else`;
+    const pw = g.measureText(text).width + 16;
+    const px = clamp(xc - pw / 2, Lo.xL - 8, Lo.xR + 8 - pw);
+    const py = top - ph - 8;
+    g.globalAlpha = k * st.appear;
+    roundRect(g, px, py, pw, ph, ph / 2);
+    g.fillStyle = "#ffffff";
+    g.fill();
+    g.fillStyle = "#05070d";
+    g.fillText(text, px + 8, py + ph / 2 + 0.5);
+
+    const w = ease.out(seg(st.morph, 0.45, 0.9));
+    if (w > 0) {
+      const wt = mobile ? `WeatherNext 3: ${Math.round(s.p10)}-${Math.round(s.p90)}°` : `WeatherNext 3: 8 in 10 between ${Math.round(s.p10)}° and ${Math.round(s.p90)}°`;
+      const ww = g.measureText(wt).width + 16;
+      const left = xOf(s.p10) - 14 - ww;
+      const wx = left >= Lo.xL - 8 ? left : Math.min(Lo.xR + 8 - ww, xOf(s.p90) + 14);
+      const wy = y0 - spike * 0.34 - ph / 2;
+      g.globalAlpha = k * w;
+      roundRect(g, wx, wy, ww, ph, ph / 2);
+      g.fillStyle = "rgba(5,7,13,0.82)";
       g.fill();
-      g.fillStyle = "#05070d";
-      g.textBaseline = "middle";
-      g.textAlign = "left";
-      g.fillText(text, px + 8, py + ph / 2 + 0.5);
-      g.restore();
+      g.strokeStyle = "rgba(255,210,122,0.75)";
+      g.lineWidth = 1;
+      g.stroke();
+      g.fillStyle = "#ffd27a";
+      g.fillText(wt, wx + 8, wy + ph / 2 + 0.5);
     }
+    g.restore();
   },
 
   drawLabels(i, st, y0, final) {

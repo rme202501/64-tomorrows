@@ -137,20 +137,6 @@ body {
   #progress-bar { display: block; }
 }
 
-#old-site {
-  position: fixed;
-  top: max(12px, env(safe-area-inset-top));
-  right: var(--gutter);
-  z-index: 10;
-  font: 500 12px/1 var(--sans);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  text-decoration: none;
-  padding: 8px 10px;
-  border-radius: 999px;
-  transition: color 0.2s, background 0.2s;
-}
 #archive-tag {
   position: fixed;
   top: max(12px, env(safe-area-inset-top));
@@ -163,9 +149,10 @@ body {
   text-transform: uppercase;
   color: var(--ink-3);
   pointer-events: none;
+  transition: opacity 0.4s;
 }
+body.is-synthetic #archive-tag { opacity: 0; }
 @media (max-width: 720px) { #archive-tag { display: none; } }
-#old-site:hover { color: var(--ink); background: var(--glass); }
 
 #loader {
   position: fixed;

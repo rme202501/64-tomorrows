@@ -1,11 +1,11 @@
-import { clamp, lerp, seg, ease, tempColor, glyph, condition, CONDITION_LABEL, fmtLongDow, fmtDate } from "../util.js";
+import { clamp, lerp, seg, ease, tempColor, glyph, condition, CONDITION_LABEL, fmtLongDow, fmtDate, autoplay } from "../util.js";
 import {
   svgEl, targetDay, numWord, beeswarm, tweenNumber, scrollToProgress, flag, setText, setStyle,
 } from "../decide/common.js";
 import { buildYard } from "../decide/yard.js";
 
-const COLD = 55;
-const WARM = 65;
+const COLD = 48;
+const WARM = 58;
 const HOUR = 9;
 const P_REVEAL = 0.26;
 const P_STEP3 = 0.46;
@@ -13,16 +13,19 @@ const P_A = 0.48;
 const P_B = 0.59;
 const P_C = 0.62;
 const P_D = 0.73;
-const P_PUNCH = 0.75;
+const P_MORNING = 0.745;
+const P_PUNCH = 0.8;
 
 const CHOICES = [
   { id: "jacket", label: "Jacket" },
   { id: "none", label: "No jacket" },
-  { id: "laundry", label: "Do laundry today" },
 ];
+
+const JACKET_SVG = `<svg viewBox="0 0 60 70" aria-hidden="true"><path d="M30 6 q-15 -2 -22 10 l-6 34 h10 l2 -18 v34 h32 v-34 l2 18 h10 l-6 -34 q-7 -12 -22 -10z" fill="#2f5d8c"/><path d="M30 8 v58" stroke="#1d3c5c" stroke-width="2"/><path d="M22 8 q8 8 16 0" stroke="#3c71a6" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M14 30h32M14 44h32" stroke="#244a70" stroke-width="2"/></svg>`;
 
 export default {
   length: 4.5,
+  gates: [P_MORNING],
   interactive: true,
 
   mount(layer, ctx) {
@@ -50,6 +53,22 @@ export default {
     layer.classList.add("jk");
     layer.innerHTML = `
       <div class="jk-scene"></div>
+      <div class="jk-over">
+        <div class="jk-morning" aria-hidden="true">
+          <div class="jk-phone">
+            <p class="jk-phone-time">8:40 AM · that morning</p>
+            <p class="jk-phone-l">Harvard Yard, 9 AM</p>
+            <p class="jk-phone-range t-num"></p>
+            <svg class="jk-phone-dots"></svg>
+            <p class="jk-phone-verdict"></p>
+          </div>
+          <div class="jk-door">
+            <span class="jk-door-l">By the door</span>
+            <i class="jk-hook"></i>
+          </div>
+        </div>
+        <div class="jk-fly" aria-hidden="true">${JACKET_SVG}</div>
+      </div>
       <div class="jk-panel">
         <p class="t-kicker jk-kicker">${fmtLongDow(day)}, ${fmtDate(day)} · 9 AM</p>
         <h2 class="t-title jk-title">Walking to class, ${N === 1 ? "tomorrow" : `${numWord(N)} days from now`}.</h2>
@@ -81,6 +100,7 @@ export default {
           <div class="jk-punch">
             <p class="jk-end"></p>
             <p class="jk-punch-l">You can just put on a jacket <em>that morning.</em></p>
+            <p class="jk-next">A party is different. You have to plan it weeks ahead.</p>
           </div>
         </div>
       </div>`;
@@ -99,6 +119,11 @@ export default {
     this.whatEl = this.q(".jk-what");
     this.howEl = this.q(".jk-how");
     this.endEl = this.q(".jk-end");
+    this.morningEl = this.q(".jk-morning");
+    this.fly = this.q(".jk-fly");
+    this.hook = this.q(".jk-hook");
+    this.buildMorning();
+    this.morning = autoplay((q) => this.renderMorning(q), [{ at: P_MORNING, to: 1, dur: 4.6 }]);
 
     this.choice = null;
     this.userChose = false;
@@ -241,7 +266,8 @@ export default {
     if (user) this.userChose = true;
     this.btns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.c === id)));
     flag(this.layer, "is-auto", !this.userChose);
-    this.yard.setOutfit(id === "none" ? "tee" : id === "laundry" ? "laundry" : "coat");
+    this.wornEarly = id === "none" ? "tee" : "coat";
+    if (this.morning.q <= 0) this.yard.setOutfit(this.wornEarly);
     flag(this.warmLine, "is-on", id === "jacket");
     flag(this.warmZone, "is-on", id === "jacket");
     this.setRevealed(true);
@@ -266,42 +292,27 @@ export default {
   verdictText(cold, warm) {
     const dd = this.dd;
     if (this.p >= P_STEP3) {
-      const choice = this.choice;
       const r = Math.round(dd);
       const when = r === 0 ? "That morning" : r === 1 ? "The day before" : `${r} days out`;
-      const lean = cold >= 32 ? cold : 64 - cold;
       const split = Math.min(cold, 64 - cold) >= 6;
-      switch (choice) {
-        case "laundry":
-          return split
-            ? `${when}: still split, cold in ${cold} of 64. Your jacket is clean either way.`
-            : `${when}: ${lean} of 64 say ${cold >= 32 ? "jacket" : "no jacket"}. It's clean, so you're ready.`;
-        case "jacket":
-          return `${when}: cold in ${cold} of 64. ${cold >= 32 ? "The jacket looks right." : "The jacket looks like too much."}`;
-        case "none":
-          return `${when}: cold in ${cold} of 64. ${cold >= 32 ? "Going without looks risky." : "Going without looks fine."}`;
-        default:
-          return `${when}: cold in ${cold} of 64.`;
-      }
+      if (r === 0) return `${when}: ${cold >= 32 ? cold : 64 - cold} of 64 agree. ${cold >= 32 ? "Jacket." : "No jacket."}`;
+      return `${when}: cold in ${cold} of 64. ${split ? "Still a coin flip-ish." : "Getting clear."}`;
     }
     switch (this.userChose ? this.choice : "auto") {
       case "none":
         return cold ? `Decided today: no jacket. You'd shiver in ${cold} of 64.` : "Decided today: no jacket. Warm enough in all 64.";
       case "jacket":
         return `Decided today: jacket. Needed in ${cold} of 64${warm ? `, too warm in ${warm}` : ""}.`;
-      case "laundry":
-        return `Not decided yet. Cold in ${cold} of 64, so the jacket may matter.`;
       default:
         return `Trusting the app: ${this.choice === "none" ? "no jacket" : "jacket"}. Cold in ${cold} of 64.`;
     }
   },
 
   whatText() {
-    if (this.p >= P_STEP3) return "Slide toward that morning to decide closer to the day.";
+    if (this.p >= P_STEP3) return "But you don't have to decide now. Slide toward that morning.";
     switch (this.userChose ? this.choice : "auto") {
       case "none": return "You commit to no jacket now, fourteen days early.";
       case "jacket": return "You commit to a jacket now, fourteen days early.";
-      case "laundry": return "You don't decide about the jacket yet. You just make sure it's clean, so you're ready either way.";
       default: return this.choice === "none" ? "Trusting the app: no jacket, decided fourteen days early." : "Trusting the app: jacket, decided fourteen days early.";
     }
   },
@@ -309,22 +320,85 @@ export default {
   howText() {
     return this.p >= P_STEP3
       ? "The dots bunch together because short-range forecasts agree. Shorter leads use this run's own spread, centered on the same median."
-      : "Each dot is one of the 64 forecasts for 9 AM that day. Left of the dashed line is jacket weather.";
+      : `Each dot is one of the 64 forecasts for 9 AM that day. Left of the dashed line (${COLD}°) is jacket weather.`;
+  },
+
+  morningCold() {
+    return this.days[0].filter((v) => v < COLD).length;
   },
 
   endText() {
+    const cold = this.morningCold();
+    const agree = Math.max(cold, 64 - cold);
+    const lo = Math.round(this.days[0][0]);
+    const hi = Math.round(this.days[0][63]);
+    return `That morning the 64 forecasts sit within ${lo}-${hi}°, and ${agree} of 64 agree: ${cold >= 32 ? "wear it" : "leave it"}. One look before you head out, and the two-week spread stops mattering.`;
+  },
+
+  buildMorning() {
     const vals = this.days[0];
-    const cold = vals.filter((v) => v < COLD).length;
-    const warm = 64 - cold;
-    const tail = " Decide that morning, and the long-range spread doesn't matter.";
-    switch (this.choice) {
-      case "laundry":
-        return `Washing it was the smart move. That morning, ${Math.max(cold, warm)} of 64 forecasts agree: ${cold >= 32 ? "wear it" : "leave it"}.${tail}`;
-      case "none":
-        return (cold ? `Going without, you'd have shivered in ${cold} of 64 mornings.` : "Going without, you'd have been fine in all 64 mornings.") + tail;
-      default:
-        return (warm ? `With the jacket, you'd have been too warm in ${warm} of 64 mornings.` : "With the jacket, you'd have been right in all 64 mornings.") + tail;
+    const cold = this.morningCold();
+    this.morningJacket = cold >= 32;
+    this.q(".jk-phone-range").textContent = `${Math.round(vals[0])}-${Math.round(vals[63])}°`;
+    this.q(".jk-phone-verdict").innerHTML = this.morningJacket
+      ? `<b>${cold} of 64</b> below ${COLD}°. Grab the jacket.`
+      : `<b>${64 - cold} of 64</b> above ${COLD}°. Leave it.`;
+    const svg = this.q(".jk-phone-dots");
+    const W = 200;
+    const H = 36;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const lo = Math.min(COLD - 8, Math.floor(vals[0] - 3));
+    const hi = Math.max(COLD + 8, Math.ceil(vals[63] + 3));
+    const x = (v) => 6 + ((v - lo) / (hi - lo)) * (W - 12);
+    const pts = beeswarm(vals.map(x), 2.6);
+    const maxY = Math.max(1, ...pts.map((p) => Math.abs(p.y)));
+    const k = Math.min(1, 12 / maxY);
+    svg.innerHTML = `<line x1="${x(COLD)}" x2="${x(COLD)}" y1="2" y2="${H - 2}" class="jk-phone-cold"/>` +
+      pts.map((p, i) => `<circle cx="${p.x.toFixed(1)}" cy="${(H / 2 + p.y * k).toFixed(1)}" r="2.6" fill="${tempColor(vals[i])}"/>`).join("");
+    flag(this.morningEl, "is-jacket", this.morningJacket);
+  },
+
+  renderMorning(q) {
+    const phone = ease.out(seg(q, 0, 0.16));
+    const verdict = ease.out(seg(q, 0.2, 0.32));
+    const door = ease.out(seg(q, 0.3, 0.42)) * (1 - 0.65 * seg(q, 0.82, 1));
+    const flyT = seg(q, 0.48, 0.74);
+    setStyle(this.morningEl, "--phone", phone.toFixed(3));
+    setStyle(this.morningEl, "--verdict", verdict.toFixed(3));
+    setStyle(this.morningEl, "--door", door.toFixed(3));
+    flag(this.layer, "is-morning", q > 0);
+
+    const dressed = this.morningJacket ? flyT >= 1 : q >= 0.5;
+    this.yard.setOutfit(q <= 0 ? this.wornEarly ?? "tee" : dressed ? (this.morningJacket ? "coat" : "tee") : "tee");
+    if (q > 0 && this.morningChip !== true) {
+      this.morningChip = true;
+      this.stopSampling();
+      this.yard.setChip(this.days[0][32], "THAT MORNING");
+    } else if (q <= 0 && this.morningChip) {
+      this.morningChip = false;
+      if (this.revealed) this.startSampling();
     }
+    this.yard.setMood(dressed && q >= 0.8 ? "happy" : "ok");
+
+    if (!this.morningJacket || flyT <= 0 || flyT >= 1) {
+      setStyle(this.fly, "opacity", "0");
+      setStyle(this.hook, "--hang", this.morningJacket && flyT > 0 ? "0" : "1");
+      return;
+    }
+    const scene = this.q(".jk-over").getBoundingClientRect();
+    const a = this.hook.getBoundingClientRect();
+    const b = this.yard.svg.querySelector(".yd-student").getBoundingClientRect();
+    const e = ease.inOut(flyT);
+    const ax = a.left + a.width / 2 - scene.left;
+    const ay = a.top + a.height * 0.6 - scene.top;
+    const bx = b.left + b.width * 0.5 - scene.left;
+    const by = b.top + b.height * 0.42 - scene.top;
+    const x = lerp(ax, bx, e);
+    const y = lerp(ay, by, e) - Math.sin(Math.PI * e) * 90;
+    const sc = lerp(1, Math.max(0.5, b.height * 0.42 / 70), e);
+    setStyle(this.hook, "--hang", "0");
+    setStyle(this.fly, "opacity", (1 - seg(flyT, 0.85, 1)).toFixed(3));
+    setStyle(this.fly, "transform", `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${(Math.sin(Math.PI * e) * -18).toFixed(1)}deg) scale(${sc.toFixed(3)})`);
   },
 
   updateVerdict(force) {
@@ -342,7 +416,7 @@ export default {
   },
 
   startSampling() {
-    if (this.timer || !this.active) return;
+    if (this.timer || !this.active || this.morning?.q > 0) return;
     const tick = () => {
       const vals = this.valuesAt(this.dd);
       const k = Math.floor(Math.random() * 64);
@@ -371,11 +445,13 @@ export default {
     ctx.hud.show(false);
     ctx.world.setDim(0.6);
     this.yard.setWalking(!ctx.reduced);
+    this.morning.snap(dir < 0 ? this.p : 0);
     if (this.revealed) this.startSampling();
   },
 
   leave(dir, ctx) {
     this.active = false;
+    this.morning.kill();
     this.yard.setWalking(false);
     clearInterval(this.timer);
     this.timer = 0;
@@ -416,5 +492,6 @@ export default {
     setText(this.daysLabel, r === 0 ? "That morning" : r === 1 ? "1 day out" : `${r} days out`);
     if (changed) this.draw();
     if (this.revealed) this.updateVerdict(false);
+    this.morning.update(p, ctx.reduced);
   },
 };

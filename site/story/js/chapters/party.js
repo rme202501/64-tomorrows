@@ -1,22 +1,15 @@
-import { glyph, condition, CONDITION_LABEL, fmtLongDow, fmtDate, rng } from "../util.js";
-import { targetDay, dailyFor, numWord, median, tweenNumber, flag } from "../decide/common.js";
+import { glyph, CONDITION_LABEL, fmtLongDow, fmtDate, rng } from "../util.js";
+import { targetDay, numWord, tweenNumber, flag } from "../decide/common.js";
 import { buildParty } from "../decide/partyScene.js";
 
 const HOUR = 15;
-const WINDOW = [12, 18];
-const STORM_RATE = 2;
-const STORM_DAY = 12;
-const RAIN_RATE = 0.2;
-const DRIZZLE_RATE = 0.02;
-const DRIZZLE_DAY = 1;
-const GUSTY = 20;
 const AUTO_ROLLS = [0.22, 0.36, 0.5];
 const P_TRUTH = 0.62;
 const P_LINE = 0.72;
 const MIN_ROLLS_FOR_TRUTH = 3;
 
 const CATS = [
-  { id: "dry", label: "Dry", icon: "partly", color: "#ffc94a" },
+  { id: "dry", label: "Sunny", icon: "sunny", color: "#ffc94a" },
   { id: "drizzle", label: "Drizzle", icon: "drizzle", color: "#a9b4c4" },
   { id: "rain", label: "Rain", icon: "rain", color: "#6fc3ff" },
   { id: "storm", label: "Storm", icon: "storm", color: "#c78bff" },
@@ -29,11 +22,28 @@ const PIPS = {
 };
 const pipsSvg = (n) => PIPS[n].map(([x, y]) => `<circle cx="${14 + x * 18}" cy="${14 + y * 18}" r="5.2"/>`).join("");
 
-function classify({ peak, total, wind }) {
-  if (peak >= STORM_RATE || (total >= STORM_DAY && peak >= 0.5) || (peak >= 0.5 && wind >= GUSTY)) return "storm";
-  if (peak >= RAIN_RATE) return "rain";
-  if (peak >= DRIZZLE_RATE || total >= DRIZZLE_DAY) return "drizzle";
-  return "dry";
+/*
+ * Synthetic weather for this scene. The real run was dry that afternoon, which hides the point, so the 64
+ * outcomes are made up to span the range a two-week party forecast can really have.
+ */
+const MIX = { dry: 24, drizzle: 14, rain: 14, storm: 12 };
+const CLAIM = { cond: "sunny", high: 74 };
+
+function syntheticMembers() {
+  const r = rng(1710);
+  const u = (a, b) => a + (b - a) * r();
+  const make = {
+    dry: () => ({ temp: u(72, 81), wind: u(4, 10), peak: 0 }),
+    drizzle: () => ({ temp: u(63, 70), wind: u(7, 14), peak: u(0.03, 0.18) }),
+    rain: () => ({ temp: u(58, 66), wind: u(10, 18), peak: u(0.4, 1.8) }),
+    storm: () => ({ temp: u(66, 75), wind: u(22, 36), peak: u(2.2, 9) }),
+  };
+  const cats = Object.entries(MIX).flatMap(([cat, n]) => Array(n).fill(cat));
+  for (let i = cats.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [cats[i], cats[j]] = [cats[j], cats[i]];
+  }
+  return cats.map((cat, k) => ({ k, cat, ...make[cat]() }));
 }
 
 export default {
@@ -45,34 +55,17 @@ export default {
     const N = targetDay(data);
     this.N = N;
     this.ctx = ctx;
-    const day = dailyFor(data, N);
-    const lead = data.leadForDay(N, HOUR);
-    const hours = [];
-    for (let h = WINDOW[0]; h <= WINDOW[1]; h++) hours.push(data.leadForDay(N, h));
-    const precipAt = hours.map((l) => data.membersAt("precip", l));
-    const temps = data.membersAt("t2m", lead);
-    const winds = data.membersAt("wind", lead);
-    this.members = temps.map((t, k) => {
-      const m = {
-        k,
-        temp: t,
-        wind: winds[k],
-        peak: Math.max(...precipAt.map((row) => row[k])),
-        total: day.precip_total[k],
-      };
-      m.cat = classify(m);
-      return m;
-    });
+    const when = data.timeAt(data.leadForDay(N, HOUR));
+    this.members = syntheticMembers();
     this.truth = Object.fromEntries(CATS.map((c) => [c.id, this.members.filter((m) => m.cat === c.id).length]));
-
-    const claimCond = condition(day.cloud_mean, median(day.precip_total) / 24, 13);
-    const when = data.timeAt(lead);
-    this.claim = { cond: claimCond, high: day.high_p50 ?? median(day.high) };
+    this.claim = CLAIM;
+    const claimCond = CLAIM.cond;
     this.rand = rng(Date.now() & 0xffff);
 
     layer.classList.add("pt-layer");
     layer.innerHTML = `
       <div class="pt-scene"></div>
+      <p class="pt-synth"><b>Synthetic data</b> Made-up weather for this scene, not the real forecast</p>
       <div class="pt-top">
         <p class="t-kicker">${fmtLongDow(when)}, ${fmtDate(when)} · 3 PM</p>
         <div class="pt-titles">
@@ -110,7 +103,7 @@ export default {
 
     this.layer = layer;
     this.scene = buildParty(layer.querySelector(".pt-scene"));
-    this.scene.set("claim", { wind: median(winds) });
+    this.scene.set("claim", { wind: 6 });
     this.die = layer.querySelector(".pt-die");
     this.dieFace = layer.querySelector(".pt-die-face");
     this.pips = layer.querySelector(".pt-pips");
@@ -130,11 +123,10 @@ export default {
   },
 
   takeText(N) {
-    const wet = 64 - this.truth.dry;
-    const label = CONDITION_LABEL[this.claim.cond];
+    const { dry, storm } = this.truth;
+    const wet = 64 - dry;
     const days = N === 1 ? "a day" : `${numWord(N)} days`;
-    const odds = wet === 0 ? "All 64 forecasts stay dry." : this.truth.dry === 0 ? "All 64 forecasts show some rain." : `${this.truth.dry} of the 64 forecasts stay dry. ${wet} do not.`;
-    return `A party is planned ${days} ahead and is hard to move, so here the spread matters. ${odds} Your app just says "${label}", with no odds.`;
+    return `Only ${dry} of the 64 stay sunny. ${wet} bring clouds or rain, and ${storm} end in a thunderstorm. A party planned ${days} out can't wait for that morning, so this is the forecast to read. Your app just says "${CONDITION_LABEL[this.claim.cond]}".`;
   },
 
   roll() {
@@ -199,6 +191,7 @@ export default {
   },
 
   enter(dir, ctx) {
+    document.body.classList.add("is-synthetic");
     ctx.hud.show(false);
     ctx.veil(1);
     ctx.world.setVisible(false);
@@ -206,6 +199,7 @@ export default {
   },
 
   leave(dir, ctx) {
+    document.body.classList.remove("is-synthetic");
     this.scene.stop();
     if (dir > 0) ctx.world.setVisible(true);
   },

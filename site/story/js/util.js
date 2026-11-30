@@ -136,6 +136,37 @@ export function el(tag, attrs = {}, html = "") {
   return node;
 }
 
+/*
+ * Forward scroll lock. While any hold is live, main.js swallows input that would scroll down and pins the
+ * page at the point where the first hold began, so an autoplay animation can't be skipped past mid-play.
+ */
+const holds = new Map();
+let lockY = null;
+let bypassUntil = 0;
+export const scrollLock = {
+  /** programmatic scrolls (nav dots, sliders) skip the lock and the gates for a moment */
+  bypass(sec = 1.6) { bypassUntil = performance.now() + sec * 1000; },
+  get bypassing() { return performance.now() < bypassUntil; },
+  hold(key, sec) {
+    if (sec <= 0) return;
+    if (!this.locked()) lockY = window.scrollY;
+    holds.set(key, performance.now() + sec * 1000 + 150);
+  },
+  release(key) {
+    holds.delete(key);
+    if (!this.locked()) lockY = null;
+  },
+  releaseAll() { holds.clear(); lockY = null; this.bypass(); },
+  locked() {
+    const now = performance.now();
+    if (now < bypassUntil) return false;
+    for (const [k, t] of holds) if (t <= now) holds.delete(k);
+    if (!holds.size) lockY = null;
+    return holds.size > 0;
+  },
+  get y() { return this.locked() ? lockY : null; },
+};
+
 /**
  * Turns a scroll-scrubbed timeline into one that plays on its own.
  * `stages` is a list of { at, to, dur }: once scroll progress passes `at`, the timeline plays to `to` over `dur` seconds.
@@ -163,7 +194,8 @@ export function autoplay(render, stages, { rewind = 0.45 } = {}) {
     }
     return sec;
   };
-  const kill = () => { tween?.kill(); tween = null; };
+  const key = {};
+  const kill = () => { tween?.kill(); tween = null; scrollLock.release(key); };
   return {
     get q() { return state.q; },
     get playing() { return !!tween; },
@@ -180,12 +212,14 @@ export function autoplay(render, stages, { rewind = 0.45 } = {}) {
       const forward = t > state.q;
       kill();
       if (reduced) { state.q = t; render(t); return; }
+      const duration = forward ? Math.max(0.05, playTime(state.q, t)) : rewind;
+      if (forward) scrollLock.hold(key, duration);
       tween = gsap.to(state, {
         q: t,
-        duration: forward ? Math.max(0.05, playTime(state.q, t)) : rewind,
+        duration,
         ease: forward ? "none" : "power2.out",
         onUpdate: () => render(state.q),
-        onComplete: () => { tween = null; },
+        onComplete: () => { tween = null; scrollLock.release(key); },
       });
     },
     kill,

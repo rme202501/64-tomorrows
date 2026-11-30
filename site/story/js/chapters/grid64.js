@@ -357,6 +357,7 @@ function setVar(key) {
 
 export default {
   length: 5,
+  gates: [0, FINALE_AT],
   interactive: true,
 
   mount(layer, ctx) {

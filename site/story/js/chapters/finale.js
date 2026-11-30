@@ -1,6 +1,6 @@
 import { skyState } from "../world/astro.js";
-import { lerp, seg, ease, autoplay } from "../util.js";
-import { targetDay, setStyle, flag } from "../decide/common.js";
+import { seg, ease, autoplay } from "../util.js";
+import { setStyle, flag } from "../decide/common.js";
 
 const LINES = [
   { html: "Further out, expect <em>more uncertainty.</em>", sub: "Each day ahead, the 64 forecasts drift further apart.", at: 0.02 },
@@ -28,15 +28,12 @@ function goldenHour(data) {
 
 export default {
   length: 2.6,
+  gates: [0.04],
   interactive: true,
 
   mount(layer, ctx) {
     const { data } = ctx;
-    const N = targetDay(data);
     this.time = goldenHour(data);
-    this.farMembers = data.membersAt("t2m", data.leadForDay(N, 15));
-    this.nearMembers = data.membersAt("t2m", data.leadForDay(1, 15));
-    this.members = this.farMembers.slice();
     const lat = data.meta.grid_lat ?? data.meta.lat;
     const lon = data.meta.grid_lon ?? data.meta.lon;
     const run = `${fmtRun.format(data.init).replace(/, (\d+)$/, " $1")}Z`;
@@ -56,7 +53,7 @@ export default {
           </svg>
           <div class="fn-explore-text">
             <p class="fn-explore-q">Play with the butterfly effect yourself</p>
-            <p class="fn-explore-a">Optional: nudge today by a tiny amount and watch day 15 change completely.</p>
+            <p class="fn-explore-a">Spin it in 3D, reshape today's 64 starting points, and watch day 15 change completely.</p>
           </div>
           <button type="button" class="btn is-primary fn-explore-go">Open the explorer</button>
         </div>
@@ -64,7 +61,6 @@ export default {
           <p class="fn-data"><b>Data</b> Google WeatherNext 3 ensemble statistics, run ${data.meta.run} (${run}), Harvard Yard grid point (${lat.toFixed(2)}°N, ${Math.abs(lon).toFixed(2)}°W). Members reconstructed from stored quantiles (p10-p90).</p>
           <p class="fn-team"><b>Team</b> Henry Mattoni, Ryan Eto, Luke Tan. CS1710.</p>
           <nav class="fn-links">
-            <a class="btn" href="../">Explore the classic site</a>
             <a class="btn" href="../dashboards/uncertainty/">Uncertainty dashboards</a>
             <button type="button" class="btn fn-top">Back to the top</button>
           </nav>
@@ -82,21 +78,34 @@ export default {
     });
     this.layer = layer;
     this.auto = autoplay((q) => this.render(q, ctx), [{ at: 0.04, to: 1, dur: 6 }]);
-    const pinEnd = () => {
+    const geo = { top: Infinity, end: Infinity };
+    const measure = () => {
       const section = document.getElementById("ch-finale");
-      if (section && scrollY < section.offsetTop - 2 && layer.classList.contains("is-active")) {
+      geo.top = section ? section.offsetTop : Infinity;
+      geo.end = document.documentElement.scrollHeight - innerHeight;
+    };
+    ScrollTrigger.addEventListener("refresh", measure);
+    measure();
+    let queued = false;
+    const pinEnd = () => {
+      queued = false;
+      if (scrollY < geo.top - 2 && layer.classList.contains("is-active")) {
         layer.classList.remove("is-active");
         layer.style.opacity = "0";
         return;
       }
-      const atEnd = scrollY >= document.documentElement.scrollHeight - innerHeight - 2;
+      const atEnd = scrollY >= geo.end - 2;
       if (!atEnd || layer.classList.contains("is-active")) return;
       layer.classList.add("is-active");
       layer.style.opacity = "1";
       this.enter(1, ctx);
       this.auto.snap(1);
     };
-    addEventListener("scroll", () => requestAnimationFrame(pinEnd), { passive: true });
+    addEventListener("scroll", () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(pinEnd);
+    }, { passive: true });
     requestAnimationFrame(pinEnd);
     layer.querySelector(".fn-top").addEventListener("click", () => {
       window.scrollTo({ top: 0, behavior: ctx.reduced ? "auto" : "smooth" });
@@ -110,7 +119,9 @@ export default {
     world.setTime(this.time);
     world.setWeather({ cloud: 25, rain: 0, wind: 6 });
     world.setDim(0.35);
+    world.setUncertainty(0);
     ctx.hud.show(false);
+    this.auto.snap(-1);
   },
 
   leave(dir, ctx) {
@@ -127,9 +138,6 @@ export default {
 
   render(q, ctx) {
     ctx.veil(1 - ease.out(seg(q, 0, 0.05)));
-    const u = 1 - ease.inOut(seg(q, 0.02, 0.5));
-    for (let k = 0; k < 64; k++) this.members[k] = lerp(this.nearMembers[k], this.farMembers[k], u);
-    ctx.world.setUncertainty(u * 0.95 + 0.05 * (1 - seg(q, 0.5, 0.7)), { members: this.members });
 
     this.lines.forEach((line, li) => {
       const t = ease.out(seg(q, line.at, line.at + 0.1));

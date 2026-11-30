@@ -4,7 +4,8 @@ const WORDS = ["Your", "weather", "app", "is", "lying", "to", "you."];
 const LIE = 4;
 
 export default {
-  length: 2.2,
+  length: 1.75,
+  gates: [0.04],
   fade: false,
 
   mount(layer, ctx) {
@@ -66,7 +67,7 @@ export default {
     this.auto.update(p, ctx.reduced);
     ctx.veil(lerp(0.6, 0.96, ease.out(seg(p, 0, 0.3))));
     ctx.world.setDim(1);
-    this.layer.style.opacity = (1 - ease.inOut(seg(p, 0.82, 1))).toFixed(3);
+    this.layer.style.opacity = (1 - ease.inOut(seg(p, 0.72, 0.97))).toFixed(3);
     this.vignette.style.opacity = seg(p, 0, 0.2).toFixed(3);
   },
 };

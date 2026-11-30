@@ -18,6 +18,7 @@ const moodOf = (spread) => MOODS.find(([max]) => spread < max)[1];
 
 export default {
   length: 4.5,
+  gates: [INTRO_AT],
   fade: false,
 
   mount(layer, ctx) {
