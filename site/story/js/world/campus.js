@@ -1,3 +1,7 @@
+/**
+ * Procedural low-poly Harvard Yard and Charles River scene geometry (houses, towers, Memorial Church, Widener, Weeks Bridge, city),
+ * plus placement of lamps, trees and filler blocks.
+ */
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { rng } from "../util.js";

@@ -1,3 +1,6 @@
+/**
+ * SVG illustration of a student walking through Harvard Yard for the jacket chapter, with controllable outfit, mood and temperature chip.
+ */
 import { tempColor, rng } from "../util.js";
 
 function windows(x0, y0, cols, rows, dx, dy, w, h, lit) {

@@ -1,3 +1,6 @@
+/**
+ * Opening chapter "64 Tomorrows": title over the 3D Harvard Yard scene while twelve hours of the median forecast play, as a weather app would show them.
+ */
 import { el, seg, fmtDate, reveal } from "../util.js";
 
 const SPAN_H = 12;
@@ -15,7 +18,7 @@ function letters(text, delay0, stagger) {
 }
 
 /** the weather this forecast's median member shows at a Date */
-export function heroWeather(data, date) {
+function heroWeather(data, date) {
   const lead = data.leadOf(date);
   const s = data.series;
   const u = data.at(s.u10.mean, lead);

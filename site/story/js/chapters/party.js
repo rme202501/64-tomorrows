@@ -1,3 +1,7 @@
+/**
+ * Chapter "A lawn party": rolling dice over 64 synthetic weather outcomes (sunny, drizzle, rain, storm) to show that a
+ * forecast far ahead cannot be trusted for a costly plan, versus the single claim of a sunny 74.
+ */
 import { glyph, CONDITION_LABEL, fmtLongDow, fmtDate, rng } from "../util.js";
 import { targetDay, numWord, tweenNumber, flag } from "../decide/common.js";
 import { buildParty } from "../decide/partyScene.js";

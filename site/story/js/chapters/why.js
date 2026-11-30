@@ -1,4 +1,8 @@
-import { clamp, lerp, seg, ease, smoothstep, tempColor, rng, el, reveal } from "../util.js";
+/**
+ * Chapter "Why it happens": 64 slightly different starting temperatures are run through a toy Lorenz chaos model so they fan out,
+ * then compared with the real forecast spread (amber band) to show chaos limits forecasts to about 10 days.
+ */
+import { lerp, seg, ease, smoothstep, tempColor, rng, el, reveal } from "../util.js";
 import { lorenzRuns } from "../why/lorenz.js";
 
 const DAYS = 15;

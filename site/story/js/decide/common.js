@@ -1,6 +1,10 @@
+/**
+ * Helpers shared by the jacket and party chapters: SVG creation, choosing the target forecast day, beeswarm layout,
+ * number tweens, scroll-to-progress and write-only-on-change DOM setters.
+ */
 import { clamp, scrollLock } from "../util.js";
 
-export const SVGNS = "http://www.w3.org/2000/svg";
+const SVGNS = "http://www.w3.org/2000/svg";
 
 export function svgEl(tag, attrs = {}, parent) {
   const node = document.createElementNS(SVGNS, tag);
@@ -16,15 +20,9 @@ export function targetDay(data) {
   return Math.min(14, n);
 }
 
-export function dailyFor(data, days) {
-  return data.daily.find((d) => d.lead_days === days) ?? data.daily[data.daily.length - 1];
-}
-
 const NUM_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
   "eleven", "twelve", "thirteen", "fourteen", "fifteen"];
 export const numWord = (n) => NUM_WORDS[n] ?? String(n);
-
-export const daysPhrase = (n) => (n === 0 ? "this morning" : n === 1 ? "tomorrow" : `${n} days from now`);
 
 /** median of numbers */
 export function median(xs) {
@@ -70,11 +68,6 @@ export function tweenNumber(node, to, { duration = 0.8, format = (v) => String(M
     return;
   }
   gsap.to(state, { v: to, duration, ease: "power3.out", onUpdate: () => { node.textContent = format(state.v); } });
-}
-
-export function setNumber(node, v, format = (x) => String(Math.round(x))) {
-  if (node.__tw) { gsap.killTweensOf(node.__tw); node.__tw.v = v; }
-  node.textContent = format(v);
 }
 
 /** scroll the window so a chapter sits at progress p */

@@ -158,7 +158,6 @@
   background: radial-gradient(closest-side, rgba(5, 7, 13, 0.55), rgba(5, 7, 13, 0));
   pointer-events: none;
 }
-.hero-kicker { opacity: 0; animation: hero-fade 1.4s var(--ease-out) 0.2s forwards; }
 .hero-title {
   font-family: var(--serif);
   font-weight: 400;

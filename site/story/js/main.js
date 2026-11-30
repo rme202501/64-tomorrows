@@ -1,3 +1,7 @@
+/**
+ * Story entry point: loads the forecast data, mounts the chapters in order, maps page scroll to each chapter's 0..1 progress,
+ * and applies the scroll lock that stops fast scrolls from skipping past autoplay gates.
+ */
 import { loadStory } from "./data.js";
 import { clamp, scrollLock } from "./util.js";
 
@@ -12,7 +16,7 @@ import { clamp, scrollLock } from "./util.js";
  *   enter(dir, ctx)            dir = 1 entering from above, -1 from below
  *   leave(dir, ctx)            dir = 1 leaving downward, -1 leaving upward
  */
-export const CHAPTERS = [
+const CHAPTERS = [
   "hero", "phone", "grid64", "spread", "why", "wind", "lying", "pdfs", "plinko",
   "northeast", "care", "jacket", "party", "finale",
 ];
@@ -82,7 +86,7 @@ async function boot() {
       scrollLock.bypass(5);
       addEventListener("scrollend", () => scrollLock.bypass(0.15), { once: true });
       const sec = document.getElementById(`ch-${id}`);
-      if (sec) window.scrollTo({ top: sec.offsetTop, behavior: reducedQuery.matches ? "auto" : "smooth" });
+      if (sec) window.scrollTo({ top: sec.offsetTop + 2, behavior: reducedQuery.matches ? "auto" : "smooth" });
     },
     active: null,
   };

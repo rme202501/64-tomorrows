@@ -1,3 +1,6 @@
+/**
+ * Lorenz (1963) chaos model integrated with RK4, used by the "Why it happens" chapter to show nearby starting points diverging into 64 runs.
+ */
 const SIGMA = 10;
 const RHO = 28;
 const BETA = 8 / 3;

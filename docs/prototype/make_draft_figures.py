@@ -1,7 +1,7 @@
 """Draft figures for the Prototype V1 process book.
 
 Three visualization designs we have NOT built into the site yet. Each one is
-drawn from the real WeatherNext 3 statistics in site/data/points.json so the
+drawn from the real WeatherNext 3 statistics in site/prototype/data/points.json so the
 sketch shows real numbers, not invented ones.
 
 Run from the repo root:
@@ -18,7 +18,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SITE = ROOT / "site" / "data"
+SITE = ROOT / "site" / "prototype" / "data"
 OUT = pathlib.Path(__file__).resolve().parent
 
 pts = json.loads((SITE / "points.json").read_text())

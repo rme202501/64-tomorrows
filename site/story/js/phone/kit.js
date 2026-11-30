@@ -1,3 +1,7 @@
+/**
+ * Weather-app helpers shared by the phone and 64-forecasts chapters: sky gradients, current-conditions state, feels-like, compass,
+ * rain chance and the rain and wind color ramps.
+ */
 import { condition, localHourOf } from "../util.js";
 
 const SKIES = {
@@ -11,7 +15,7 @@ const KIND = {
   cloudy: "cloudy", drizzle: "wet", rain: "wet", storm: "wet",
 };
 
-export function skyColors(cond, hour) {
+function skyColors(cond, hour) {
   const phase = hour < 5.5 || hour >= 19.5 ? "night" : hour < 7.5 || hour >= 17.5 ? "dawn" : "day";
   return SKIES[phase][KIND[cond] ?? "clear"];
 }

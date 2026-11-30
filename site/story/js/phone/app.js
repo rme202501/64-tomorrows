@@ -1,3 +1,6 @@
+/**
+ * Builds the phone weather app screen (lock screen, now view, 10-day list) from the median forecast, for the "Your weather app" chapter.
+ */
 import {
   el, glyph, tempColor, fmtF, fmtHour, fmtClock, fmtDow, CONDITION_LABEL, condition,
 } from "../util.js";
@@ -9,7 +12,7 @@ export const SCREEN_H = 852;
 const dayFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "long", month: "long", day: "numeric" });
 
 /** days for the 10-day list: today plus every complete day after it, up to 10 */
-export function forecastDays(data) {
+function forecastDays(data) {
   const days = data.daily.filter((d, k) => k === 0 || d.complete).slice(0, 10);
   return days.map((d, k) => {
     const rain = median(d.precip_total);

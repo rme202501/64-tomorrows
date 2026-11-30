@@ -1,3 +1,7 @@
+/**
+ * Chapter "64 forecasts": the one app number splits into a grid of 64 tiles, one per ensemble member, then sorts them
+ * cold to warm; temperature, rain and wind views are scrubbed through time.
+ */
 import {
   el, seg, lerp, ease, clamp, glyph, tempColor, fmtDow, fmtHour, fmtDate, localHourOf, CONDITION_LABEL, loop, autoplay, reveal,
 } from "../util.js";

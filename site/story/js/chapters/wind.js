@@ -1,4 +1,8 @@
-import { lerp, seg, ease, smoothstep, fmtLongDow, fmtDate, fmtHour, loop, reveal } from "../util.js";
+/**
+ * Chapter "Wind": for days 1, 5, 10 and 15, illustrated tree scenes show the calm (p10), typical (p50) and windy (p90) forecast
+ * wind at the same time of day.
+ */
+import { lerp, seg, smoothstep, fmtLongDow, fmtDate, fmtHour, loop, reveal } from "../util.js";
 import { WindScene } from "../spread/windscene.js";
 
 const DAYS = [1, 5, 10, 15];

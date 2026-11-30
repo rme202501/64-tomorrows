@@ -1,7 +1,9 @@
+/**
+ * Shared helpers for every chapter: math and easing, temperature color ramp, date formatting, weather glyphs,
+ * a seeded RNG, the animation loop, autoplay stages, reveal helper and the scroll lock.
+ */
 export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 export const lerp = (a, b, t) => a + (b - a) * t;
-export const invLerp = (a, b, x) => clamp((x - a) / (b - a));
-
 /** progress of `p` inside the window [a, b], clamped to 0..1 */
 export const seg = (p, a, b) => clamp((p - a) / (b - a));
 
@@ -29,14 +31,7 @@ export const tempColor = (() => {
   return (f) => scale(f);
 })();
 
-export const VARS = {
-  t2m: { label: "Temperature", short: "Temp", unit: "°", fmt: (v) => `${Math.round(v)}°` },
-  precip: { label: "Rain", short: "Rain", unit: "mm/h", fmt: (v) => (v < 0.05 ? "0" : v < 1 ? v.toFixed(1) : `${Math.round(v)}`) },
-  wind: { label: "Wind", short: "Wind", unit: "mph", fmt: (v) => `${Math.round(v)}` },
-};
-
 export const fmtF = (v) => `${Math.round(v)}°`;
-export const fmtMph = (v) => `${Math.round(v)} mph`;
 
 const tzFmt = (opts) => new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", ...opts });
 const fDay = tzFmt({ weekday: "short" });

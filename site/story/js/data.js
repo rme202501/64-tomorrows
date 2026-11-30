@@ -1,3 +1,7 @@
+/**
+ * Data loading for the story: fetches the WeatherNext 3 ensemble for Harvard Yard and wraps it with accessors
+ * (interpolated stats, the 64 member values, lead-hour and date conversions), plus the Northeast grids and state outlines.
+ */
 const base = new URL("../data/", import.meta.url);
 
 function interp(xs, ys, x) {
@@ -104,11 +108,11 @@ export function loadNortheast() {
 }
 
 let geoPromise;
-/** US state outlines + land, from the classic site's topojson */
+/** US state outlines + land (topojson in data/geo/) */
 export function loadGeo() {
   geoPromise ??= Promise.all([
-    d3.json(new URL("../../data/geo/states-10m.json", import.meta.url).href),
-    d3.json(new URL("../../data/geo/countries-50m.json", import.meta.url).href),
+    d3.json(new URL("geo/states-10m.json", base).href),
+    d3.json(new URL("geo/countries-50m.json", base).href),
   ]).then(([us, world]) => ({
     states: topojson.feature(us, us.objects.states),
     stateMesh: topojson.mesh(us, us.objects.states, (a, b) => a !== b),

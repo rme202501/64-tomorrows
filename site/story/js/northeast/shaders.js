@@ -1,3 +1,7 @@
+/**
+ * GLSL for the Northeast terrain: the vertex shader raises relief from interpolated temperature and the fragment shader colors it
+ * and overlays purple hatching where the 64 forecasts disagree.
+ */
 const common = /* glsl */ `
 precision highp float;
 precision highp sampler2DArray;

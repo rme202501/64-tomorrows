@@ -1,3 +1,6 @@
+/**
+ * Chapter "Do you care?": a short transition beat ("But do you really care?") that sets up the two everyday decisions, the jacket and the party.
+ */
 import { seg, ease, autoplay } from "../util.js";
 import { targetDay, flag, setStyle } from "../decide/common.js";
 

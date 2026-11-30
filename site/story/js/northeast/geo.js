@@ -1,6 +1,9 @@
+/**
+ * Geography for the Northeast map: map bounds, land and shelf masks, state outline segments and the city pin list.
+ */
 export const BOUNDS = { west: -80, east: -66, south: 40, north: 48 };
 
-export const NE_STATES = new Set([
+const NE_STATES = new Set([
   "Maine", "New Hampshire", "Vermont", "Massachusetts", "Rhode Island",
   "Connecticut", "New York", "New Jersey", "Pennsylvania",
 ]);

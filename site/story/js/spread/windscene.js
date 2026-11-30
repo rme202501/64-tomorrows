@@ -1,3 +1,6 @@
+/**
+ * Canvas illustration used by the Wind chapter: an autumn tree, grass, banner and streaks whose motion scales with a wind speed in mph.
+ */
 import { clamp, lerp, rng } from "../util.js";
 
 const BACK = ["#241a14", "#2c1d15", "#1f2017"];
@@ -5,7 +8,7 @@ const MID = ["#512915", "#5f3d1b", "#38361b"];
 const FRONT = ["#8a4520", "#a3652a", "#6b371b"];
 const LEAF = ["#d0782c", "#e2a13f", "#b24c22", "#9a7a2a"];
 
-export const intensityOf = (mph) => clamp(mph / 24) ** 0.85;
+const intensityOf = (mph) => clamp(mph / 24) ** 0.85;
 
 /** One illustrated vignette: autumn tree, grass, banner and wind streaks driven by a wind speed in mph. */
 export class WindScene {

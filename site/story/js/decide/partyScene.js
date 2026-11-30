@@ -1,3 +1,6 @@
+/**
+ * SVG illustration of the lawn party for the party chapter: string lights, guests and a sky that changes between dry, drizzle, rain and storm.
+ */
 import { loop, rng } from "../util.js";
 
 const cloud = (x, y, s, cls) => `<g class="${cls}" transform="translate(${x} ${y}) scale(${s})">

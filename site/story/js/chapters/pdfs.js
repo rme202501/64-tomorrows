@@ -1,3 +1,7 @@
+/**
+ * Chapter "A whole curve": for forecast days 1, 5, 10 and 15, compares the app's single-spike distribution of the daily high with
+ * the kernel density estimate of the 64 real forecasts, which widens with lead time.
+ */
 import { seg, ease, clamp, lerp } from "../util.js";
 import {
   windowDays, dayStats, tempDomain, kde, tempGradient, fitCanvas, roundRect, FONT,

@@ -1,3 +1,7 @@
+/**
+ * The persistent three.js Harvard Yard scene behind the story: builds the campus, sky, river, rain and post-processing,
+ * and exposes the controls chapters use (camera shots, time of day, weather, uncertainty).
+ */
 import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";

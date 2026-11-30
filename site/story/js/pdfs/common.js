@@ -1,3 +1,7 @@
+/**
+ * Distribution helpers shared by the A-whole-curve and Plinko chapters: daily highs per member, quantiles, Gaussian kernel density
+ * estimate, temperature gradient and canvas utilities.
+ */
 import { tempColor } from "../util.js";
 
 const SQRT2PI = Math.sqrt(2 * Math.PI);
@@ -37,14 +41,14 @@ export function windowDays(data, days) {
   });
 }
 
-export function quantile(sorted, q) {
+function quantile(sorted, q) {
   const i = (sorted.length - 1) * q;
   const lo = Math.floor(i);
   const hi = Math.ceil(i);
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo);
 }
 
-export function silverman(xs, min = 1.5) {
+function silverman(xs, min = 1.5) {
   const n = xs.length;
   const mean = xs.reduce((a, b) => a + b, 0) / n;
   const sd = Math.sqrt(xs.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1));
@@ -142,12 +146,6 @@ export function dayName(day) {
   if (day.lead_days === 0) return "Today";
   if (day.lead_days === 1) return "Tomorrow";
   return day.dow;
-}
-
-export function dateLabel(day) {
-  const [, m, d] = day.date.split("-").map(Number);
-  const mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1];
-  return `${mon} ${d}`;
 }
 
 export function roundRect(g, x, y, w, h, r) {

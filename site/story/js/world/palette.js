@@ -1,3 +1,6 @@
+/**
+ * Sky and lighting color palette keyed by sun altitude, interpolated from night to day for the 3D world.
+ */
 import * as THREE from "three";
 
 const STOPS = [

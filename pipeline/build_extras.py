@@ -4,7 +4,7 @@ Inputs (from fetch_time_machine.py and fetch_storm.py):
   data/wn3/time_machine/<run>.nc   older runs cropped to a shared valid-time window
   data/wn3/storm/<run>.nc          wide-domain MSLP mean / p10 / p90
 
-Outputs in site/data/:
+Outputs in site/prototype/data/:
   time_machine.json, fields/tm_t2m_mean.bin  (run, valid, lat, lon)
   storm.json, fields/storm_mslp_{mean,p10,p90}.bin  (lead, lat, lon)
 

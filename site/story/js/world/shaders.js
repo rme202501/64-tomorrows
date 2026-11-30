@@ -1,3 +1,7 @@
+/**
+ * GLSL shaders for the 3D world: lit-window buildings, wind-swayed trees, sky with clouds and stars, water reflection, rain,
+ * and the post-process that tints the view with per-member colors to show the 64 forecasts disagreeing.
+ */
 import * as THREE from "three";
 
 const HASH = /* glsl */ `

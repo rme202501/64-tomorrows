@@ -1,3 +1,7 @@
+/**
+ * three.js terrain map for the Northeast chapter: forecast temperature drives relief and color while spread is shown as hatching,
+ * with state outlines, city pins and time interpolation between forecast frames.
+ */
 import * as THREE from "three";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
@@ -63,7 +67,7 @@ function dataTexture(fields) {
   return tex;
 }
 
-export const worldOf = (lon, lat, y = 0, out = new THREE.Vector3()) => {
+const worldOf = (lon, lat, y = 0, out = new THREE.Vector3()) => {
   const [u, v] = toUv(lon, lat);
   return out.set((u - 0.5) * W, y, -(v - 0.5) * D);
 };

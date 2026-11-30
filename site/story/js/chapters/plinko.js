@@ -1,3 +1,7 @@
+/**
+ * Chapter "Simulate the weather": a Plinko board where each ball drops a daily high sampled from the 64 forecasts, piling up
+ * into the forecast distribution as 10, 100 or 1000 balls fall.
+ */
 import { ease, clamp, lerp, tempColor, loop } from "../util.js";
 import {
   completeDays, dayStats, tempDomain, sampleHigh, fitCanvas, dayName, roundRect, FONT,

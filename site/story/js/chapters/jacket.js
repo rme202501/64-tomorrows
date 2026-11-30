@@ -1,3 +1,7 @@
+/**
+ * Chapter "Walking to class": decision scene where a student chooses jacket or no jacket for a chosen forecast day, with the 64 members
+ * shown as a beeswarm over the days ahead, ending with the sharp forecast the morning of, when the choice is easy.
+ */
 import { clamp, lerp, seg, ease, tempColor, glyph, condition, CONDITION_LABEL, fmtLongDow, fmtDate, autoplay } from "../util.js";
 import {
   svgEl, targetDay, numWord, beeswarm, tweenNumber, scrollToProgress, flag, setText, setStyle,

@@ -1,3 +1,6 @@
+/**
+ * Sun and moon positions for Cambridge at a given time (low-precision astronomical formulas), used to light the 3D world and drive the HUD clock.
+ */
 const RAD = Math.PI / 180;
 const DAY_MS = 864e5;
 const J1970 = 2440588;
@@ -5,8 +8,8 @@ const J2000 = 2451545;
 const E = RAD * 23.4397;
 const SUN_DIST = 149598000;
 
-export const LAT = 42.3744;
-export const LON = -71.1169;
+const LAT = 42.3744;
+const LON = -71.1169;
 
 const toDays = (ms) => ms / DAY_MS - 0.5 + J1970 - J2000;
 const rightAscension = (l, b) => Math.atan2(Math.sin(l) * Math.cos(E) - Math.tan(b) * Math.sin(E), Math.cos(l));

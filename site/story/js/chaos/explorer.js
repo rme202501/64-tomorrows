@@ -1,3 +1,7 @@
+/**
+ * Interactive butterfly-effect explorer shown from the finale: 64 Lorenz trajectories with a 3D drag-to-spin view, a forecast-style chart and
+ * controls to reshape the starting cloud.
+ */
 import { el, clamp, lerp, rng, tempColor, loop } from "../util.js";
 const setText = (node, t) => { if (node.textContent !== t) node.textContent = t; };
 import { roundRect, FONT } from "../pdfs/common.js";

@@ -1,3 +1,7 @@
+/**
+ * Closing chapter "Takeaways": the final lessons over a golden-hour 3D scene, then credits and an interactive butterfly-effect explorer
+ * (lazy loaded from chaos/explorer.js).
+ */
 import { skyState } from "../world/astro.js";
 import { seg, ease, autoplay } from "../util.js";
 import { setStyle, flag } from "../decide/common.js";
@@ -61,7 +65,7 @@ export default {
           <p class="fn-data"><b>Data</b> Google WeatherNext 3 ensemble statistics, run ${data.meta.run} (${run}), Harvard Yard grid point (${lat.toFixed(2)}°N, ${Math.abs(lon).toFixed(2)}°W). Members reconstructed from stored quantiles (p10-p90).</p>
           <p class="fn-team"><b>Team</b> Henry Mattoni, Ryan Eto, Luke Tan. CS1710.</p>
           <nav class="fn-links">
-            <a class="btn" href="../dashboards/uncertainty/">Uncertainty dashboards</a>
+            <a class="btn" href="https://rme202501.github.io/64-tomorrows/prototype/dashboards/uncertainty/">Uncertainty dashboards</a>
             <button type="button" class="btn fn-top">Back to the top</button>
           </nav>
         </footer>

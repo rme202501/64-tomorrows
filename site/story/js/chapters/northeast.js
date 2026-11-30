@@ -1,3 +1,7 @@
+/**
+ * Chapter "The Northeast": a 3D terrain map of New England where height and color follow median temperature and purple hatching marks
+ * where the 64 forecasts disagree, animated through the forecast.
+ */
 import { loadNortheast, loadGeo } from "../data.js";
 import { clamp, lerp, seg, ease, smoothstep, loop, autoplay, el, fmtDow, fmtDate, fmtHour } from "../util.js";
 import { CITIES } from "../northeast/geo.js";

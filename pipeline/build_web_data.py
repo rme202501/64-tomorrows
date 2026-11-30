@@ -1,6 +1,6 @@
 """Turn fetched WeatherNext 3 statistics NetCDF into compact files for the site.
 
-Writes to site/data/:
+Writes to site/prototype/data/:
   manifest.json            grid, lead times, init time, field list + scale/offset
   fields/<name>.bin        Int16 little-endian, shape (lead, lat, lon), value = raw*scale + offset
   points.json              full-resolution series at named towns (all stats)
@@ -23,7 +23,7 @@ import sys
 import numpy as np
 import xarray as xr
 
-OUT = os.environ.get("WEB_OUT", "site/data")
+OUT = os.environ.get("WEB_OUT", "site/prototype/data")
 COARSEN = 2
 HORIZON_SPREAD_C = 4.0
 RAIN_MM = 0.1

@@ -1,3 +1,6 @@
+/**
+ * Heads-up display for the 3D world: time-of-day dial, temperature gauge, wind and rain-chance readouts that follow the forecast.
+ */
 import { tempColor, clamp, loop, fmtDow, fmtDate, localHourOf } from "../util.js";
 
 const ARC = 240;

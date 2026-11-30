@@ -1,3 +1,7 @@
+/**
+ * Chapter "One number": the headline "Your weather app is lying to you" reveals word by word, strikes out "lying" and
+ * softens it to "leaving out 63 other forecasts".
+ */
 import { seg, ease, lerp, autoplay } from "../util.js";
 
 const WORDS = ["Your", "weather", "app", "is", "lying", "to", "you."];

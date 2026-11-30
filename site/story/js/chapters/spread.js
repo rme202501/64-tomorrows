@@ -1,3 +1,7 @@
+/**
+ * Chapter "The spread grows": a self-drawing chart of the coldest-to-warmest gap with its p10-p90 band, plus a strip of the 64 member
+ * temperatures at the playhead, over the dimming 3D scene.
+ */
 import { clamp, lerp, seg, ease, smoothstep, tempColor, fmtDow, fmtHour, reveal } from "../util.js";
 import { createSpreadChart } from "../spread/chart.js";
 

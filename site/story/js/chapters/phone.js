@@ -1,3 +1,6 @@
+/**
+ * Chapter "Your weather app": a phone mockup showing the single-number forecast (now, hourly, 10-day) that a normal app gives.
+ */
 import { el, seg, lerp, ease, clamp, autoplay, reveal } from "../util.js";
 import { buildApp, SCREEN_W, SCREEN_H } from "../phone/app.js";
 
