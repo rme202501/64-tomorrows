@@ -237,15 +237,15 @@
   color: var(--ink-3);
 }
 .ne-key-item { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-.ne-key-swatch, .ne-key-fog {
+.ne-key-swatch, .ne-key-unc {
   display: inline-block;
   width: 26px;
   height: 8px;
   border-radius: 999px;
 }
 .ne-key-swatch { background: linear-gradient(90deg, #4a7fe0, #a8dcf0, #f2e6b8, #ffc15e, #ff8a3d); }
-.ne-key-fog {
-  background: linear-gradient(90deg, #8a9099, #c3c8cf, #8a9099);
+.ne-key-unc {
+  background: repeating-linear-gradient(135deg, #cba3ff 0 2px, #5b3a9a 2px 5px);
 }
 
 @media (max-width: 720px) {

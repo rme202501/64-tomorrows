@@ -9,9 +9,9 @@ const INTRO_AT = 0.02;
 const MOODS = [
   [4, "the 64 forecasts agree. A sharp map."],
   [6, "small disagreements creep in."],
-  [9, "the forecasts are blurring."],
-  [13, "disagreement spreads across the map."],
-  [Infinity, "mostly fog. The forecasts barely agree."],
+  [9, "uncertainty is growing."],
+  [13, "uncertainty spreads across the map."],
+  [Infinity, "uncertainty almost everywhere. The forecasts barely agree."],
 ];
 
 const moodOf = (spread) => MOODS.find(([max]) => spread < max)[1];
@@ -56,7 +56,7 @@ export default {
             <div class="ne-ticks"></div>
             <div class="ne-playhead"></div>
           </div>
-          <p class="ne-key"><span class="ne-key-item"><span class="ne-key-swatch"></span>color = temperature</span><span class="ne-key-item"><span class="ne-key-fog"></span>gray haze = forecasts disagree</span></p>
+          <p class="ne-key"><span class="ne-key-item"><span class="ne-key-swatch"></span>color = temperature</span><span class="ne-key-item"><span class="ne-key-unc"></span>purple stripes = temperature uncertainty</span></p>
         </div>
       </div>`;
 
@@ -126,7 +126,7 @@ export default {
     for (let k = 0; k <= n; k++) {
       const lead = lead0 + (span * k) / n;
       const u = smoothstep(s0, s1, this.meanSpreadAt(lead));
-      const c = d3.interpolateLab("#8fd0ff", "#7a7f88")(u);
+      const c = d3.interpolateLab("#8fd0ff", "#a77cf0")(u);
       stops.push(`${c} ${((k / n) * 100).toFixed(1)}%`);
     }
     const grad = `linear-gradient(90deg, ${stops.join(",")})`;
@@ -187,7 +187,7 @@ export default {
         this.resize();
       }
       lastDraw = now;
-      this.map.render(animate ? now : 0, this.cloudOpacity);
+      this.map.render(animate ? now : 0);
       this.placePins();
       this.dirty = false;
     });
@@ -228,7 +228,6 @@ export default {
     const tl = seg(p, ...T_PLAY);
     const lead = lerp(map.leads[0], map.maxLead, tl);
     map.setLead(lead);
-    this.cloudOpacity = smoothstep(0.7, 1, q);
     this.dirty = true;
 
     const days = Math.ceil(map.maxLead / 24);
@@ -265,9 +264,9 @@ export default {
     }
 
     const caption = tl < 0.1
-      ? "Colors show the middle forecast's temperature. Gray haze marks places where the 64 forecasts disagree. It is not real fog."
+      ? "Colors show the middle forecast's temperature. Purple stripes show temperature uncertainty: where the 64 forecasts disagree."
       : tl > 0.9
-        ? "By week two, most of the region is uncertain, not just Harvard."
+        ? "By week two, temperature is uncertain across most of the region, not just Harvard."
         : `Day ${day}: ${moodOf(spread)}`;
     this.setCaption(caption);
 

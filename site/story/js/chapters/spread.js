@@ -35,7 +35,7 @@ function mount(layer, ctx) {
         <p class="sp-strip-key">Each bar is one of the 64 forecasts of the temperature at that moment.</p>
       </div>
     </div>
-    <div class="sp-chart glass"><div class="sp-chart-host"></div></div>
+    <div class="sp-chart glass"><p class="sp-chart-title"><b>How far apart the 64 forecasts are</b><span>°F between the coldest and warmest forecast, by days ahead</span></p><div class="sp-chart-host"></div></div>
   `;
 
   const all = data.members.t2m.flat();

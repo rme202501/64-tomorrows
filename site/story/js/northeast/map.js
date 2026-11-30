@@ -4,7 +4,7 @@ import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { tempColor, clamp, lerp } from "../util.js";
 import { BOUNDS, toUv, landMask, shelfMask, stateSegments } from "./geo.js";
-import { terrainVert, terrainFrag, cloudVert, cloudFrag } from "./shaders.js";
+import { terrainVert, terrainFrag } from "./shaders.js";
 
 const MID_LAT = (BOUNDS.south + BOUNDS.north) / 2;
 const W = (BOUNDS.east - BOUNDS.west) * Math.cos((MID_LAT * Math.PI) / 180);
@@ -208,23 +208,6 @@ export function createMap(canvas, { ne, geo, mobile }) {
   };
   const coreMat = mkLine(1.1, 0.7, "#e4efff");
 
-  const cloudGeo = new THREE.PlaneGeometry(W, D, 1, 1);
-  cloudGeo.rotateX(-Math.PI / 2);
-  const cloudMats = [0.42, 0.62].map((y, k) => {
-    const mat = new THREE.ShaderMaterial({
-      uniforms: { ...uniforms, uLayer: { value: k }, uOpacity: { value: 1 } },
-      vertexShader: cloudVert,
-      fragmentShader: cloudFrag,
-      transparent: true,
-      depthWrite: false,
-    });
-    const mesh = new THREE.Mesh(cloudGeo, mat);
-    mesh.position.y = y;
-    mesh.renderOrder = 3 + k;
-    scene.add(mesh);
-    return { mat, mesh };
-  });
-
   const frame = { i0: 0, i1: 0, mix: 0, lead: leads[0] };
   const frameOf = (leadH) => {
     if (leadH <= leads[0]) return [0, 0, 0];
@@ -419,12 +402,8 @@ export function createMap(canvas, { ne, geo, mobile }) {
     return { temp: sampleField(T, u, v), spread: sampleField(S, u, v) };
   }
 
-  function render(time, cloudOpacity = 1) {
+  function render(time) {
     uniforms.uTime.value = time;
-    for (const { mat, mesh } of cloudMats) {
-      mat.uniforms.uOpacity.value = cloudOpacity;
-      mesh.visible = cloudOpacity > 0.001;
-    }
     applyView();
     renderer.render(scene, camera);
   }
