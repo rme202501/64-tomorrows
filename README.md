@@ -54,7 +54,8 @@ python3 pipeline/build_extras.py 20261007_12hr_01_preds
 ## Submission
 
 ```bash
-scripts/make_submission.sh    # -> submission/64-tomorrows/ (code, data, README, DATA.md)
+scripts/make_submission.sh    # -> submission/64-tomorrows/ and submission/64-tomorrows.zip
 ```
 
-Add the process book PDF and the video, then zip the folder.
+It packs the story code, the raw and processed data, README, DATA.md and the video. Any PDF dropped in
+`submission/` (the process book) goes in too.

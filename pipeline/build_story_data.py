@@ -14,7 +14,7 @@ so at every lead the 64 values reproduce the stored quantiles exactly. Which mem
 percentile is decided by ranking 64 smooth random paths (AR(1) in time), so each member follows a
 continuous track and members can trade places as the forecast evolves.
 
-Usage: python pipeline/build_story_data.py data/wn3/<run>.nc
+Usage: python pipeline/build_story_data.py <path to run>.nc   (e.g. data/wn3/20261103_12hr_01_preds.nc)
 """
 
 import json

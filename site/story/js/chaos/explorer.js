@@ -3,8 +3,9 @@
  * controls to reshape the starting cloud.
  */
 import { el, clamp, lerp, rng, tempColor, loop } from "../util.js";
-const setText = (node, t) => { if (node.textContent !== t) node.textContent = t; };
 import { roundRect, FONT } from "../pdfs/common.js";
+
+const setText = (node, t) => { if (node.textContent !== t) node.textContent = t; };
 
 /*
  * Lorenz (1963) convection model. 64 copies start a hair apart and are integrated with RK4.

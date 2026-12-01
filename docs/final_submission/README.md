@@ -1,28 +1,33 @@
 # 64 Tomorrows
 
-CS1710 final project by **Henry Mattoni, Ryan Eto and Luke Tan**.
+CS1710 final project by Henry Mattoni, Ryan Eto and Luke Tan.
 
-Your weather app shows one number. Behind it are 64 forecasts from Google's WeatherNext 3 AI model, and they
-often disagree. *64 Tomorrows* is a scrollytelling data story, for a general audience, about what that one
-number leaves out and when the disagreement matters. It is set in Harvard Yard and New England.
+On Tuesday, November 3, your weather app would've said Saturday the 14th was going to have a high of 48°. Google's
+WeatherNext 3 AI model actually made 64 forecasts for that day, and they ranged all the way from 37° to 68°. The
+app just shows you one number from the middle. 64 Tomorrows is a scrollytelling story about that gap, for anyone
+who checks a weather app, set in Harvard Yard and around New England. We walk through why the forecasts spread
+out, how fast they do it, and when you should actually care (a jacket on the walk to class, usually not; an
+outdoor party next week, maybe).
 
-- **Website:** https://rme202501.github.io/64-tomorrows/ (opens the story at `/story/`)
-- **Code repository:** https://github.com/rme202501/64-tomorrows
-- **Data:** see [DATA.md](DATA.md) for the source, cleaning steps and every data field.
+- Website: https://rme202501.github.io/64-tomorrows/ (it opens the story at `/story/`)
+- Code: https://github.com/rme202501/64-tomorrows
+- Video: `64_tomorrows_video.mp4` (1:45, narrated walkthrough)
+- Data: [DATA.md](DATA.md) has where the data comes from, how we cleaned it, and what every field means
 
-## What's in this zip
+## What's in here
 
 ```
 README.md                  this file
 DATA.md                    data source, cleaning steps, field descriptions
+64_tomorrows_video.mp4     the 2-minute narrated walkthrough
 requirements.txt           Python packages for the data pipeline
-site/                      the website (what GitHub Pages serves)
+site/                      the website, same as what GitHub Pages serves
   index.html               redirects to story/
   story/
-    index.html             page shell, chapter sections, library imports
-    css/                   one stylesheet per chapter, plus story.css (shared layout and type)
-    js/                    all JavaScript (ES modules, described below)
-    data/                  processed data the page loads (see DATA.md)
+    index.html             page shell and library imports
+    css/                   one stylesheet per chapter, plus story.css for shared layout and type
+    js/                    all the JavaScript (ES modules, see below)
+    data/                  the processed data the page loads (see DATA.md)
 pipeline/
   fetch_wn3_stats.py       downloads WeatherNext 3 ensemble statistics, cropped to New England
   build_story_data.py      turns the raw NetCDF into site/story/data/
@@ -30,75 +35,75 @@ data/raw/
   20261103_12hr_01_preds.nc   the raw WeatherNext 3 data the story is built from
 ```
 
-The process book and the video are submitted next to this folder in the same zip.
+## Running the website
 
-## Run the website
-
-The page uses ES modules and loads data with `fetch`, so it has to be served over HTTP. Opening `index.html`
-from disk won't work. Any static server works, for example:
+The page uses ES modules and loads its data with `fetch`, so opening `index.html` straight from the folder won't
+work. You'll need to serve it over HTTP. From this folder:
 
 ```bash
 python3 -m http.server 8000 --directory site
 # then open http://localhost:8000/story/
 ```
 
-You need an internet connection, because the libraries and fonts load from CDNs. Chrome, Edge, Firefox and
-Safari all work. The 3D scenes need WebGL. On a phone the layout adapts, but the desktop version is the main
-experience. Scroll (or use arrow keys) to move through the story. The dots on the right jump between
-chapters.
+You'll also need internet, since the libraries and fonts come from CDNs. It works in Chrome, Edge, Firefox and
+Safari (the 3D scenes need WebGL). It does run on phones, but it's really built for a laptop screen. Scroll or use
+the arrow keys to move through it, and the dots on the right jump between chapters.
 
-## Rebuild the data (optional)
+## Rebuilding the data
 
-The processed data is already in `site/story/data/`. To rebuild it from the raw NetCDF in this zip
-(Python 3.11+):
+You don't need to do this, since the processed data is already in `site/story/data/`. But if you want to check
+it, you can rebuild everything from the raw NetCDF in this zip (Python 3.11+):
 
 ```bash
 pip install -r requirements.txt
 python3 pipeline/build_story_data.py data/raw/20261103_12hr_01_preds.nc   # writes site/story/data/
 ```
 
-This reproduces the shipped files byte for byte. The member reconstruction uses a fixed random seed.
+This gives back the exact same files, byte for byte (the member reconstruction uses a fixed random seed).
 
-To download the raw file again from Google's bucket, you need a Google Cloud login
-(`gcloud auth application-default login`). The bucket is public and free. The script writes to
-`data/wn3/` and streams about 60 GB, but only keeps the cropped 83 MB:
+Downloading the raw file again from Google is slower. The bucket is public and free, but you need a Google Cloud
+login (`gcloud auth application-default login`). The script streams about 60 GB, crops each piece to New England
+as it goes and only keeps the 83 MB that's left. The `--vars` list below is what gets you the exact same file as the
+one in `data/raw/` (the script's defaults grab a slightly different set):
 
 ```bash
 python3 pipeline/fetch_wn3_stats.py --run 20261103_12hr_01_preds --max-lead 360 \
   --vars "temperature_2m:mean,p10,p25,p50,p75,p90;total_precipitation_1hr:mean,p10,p25,p50,p75,p90;wind_speed_10m:mean,p10,p25,p50,p75,p90;total_cloud_cover:mean,p50;surface_solar_radiation_downwards_1hr:mean;u_component_of_wind_10m:mean;v_component_of_wind_10m:mean;dewpoint_temperature_2m:mean"
 ```
 
+It saves to `data/wn3/20261103_12hr_01_preds.nc`, so point `build_story_data.py` at that path instead.
+
 ## Libraries
 
-Website (loaded from CDNs in `site/story/index.html`, nothing to install):
+On the website, everything loads from CDNs in `site/story/index.html`, so there's nothing to install:
 
-| Library | Version | Used for |
+| Library | Version | What we use it for |
 | --- | --- | --- |
-| [D3](https://d3js.org) | 7.9.0 | scales, axes, shapes, SVG charts, map projection |
-| [topojson-client](https://github.com/topojson/topojson-client) | 3.1.0 | state and coastline outlines for the map |
-| [GSAP + ScrollTrigger](https://gsap.com) | 3.12.5 | maps scroll position to chapter progress, tweens |
+| [D3](https://d3js.org) | 7.9.0 | scales, axes, shapes, the SVG charts, drawing map outlines |
+| [topojson-client](https://github.com/topojson/topojson-client) | 3.1.0 | state and coastline outlines on the map |
+| [GSAP + ScrollTrigger](https://gsap.com) | 3.12.5 | turning scroll position into chapter progress, tweens |
 | [Three.js](https://threejs.org) | 0.160.0 | the 3D Harvard Yard and the 3D New England map |
 | Google Fonts | - | Instrument Serif, Inter Tight, JetBrains Mono |
 
 The map outlines in `site/story/data/geo/` come from the `us-atlas` and `world-atlas` TopoJSON packages.
 
-Data pipeline (Python, `requirements.txt`): numpy, pandas, xarray, netCDF4, zarr, obstore and dask.
+For the data pipeline (`requirements.txt`) we use numpy, pandas, xarray, netCDF4, zarr, obstore and dask.
 
-## How the code is organized
+## How the code is laid out
 
-`site/story/js/main.js` is the entry point. It loads the data (`data.js`), creates the shared 3D world, and
-mounts the chapters in order. As you scroll, it gives each chapter its progress from 0 to 1. Every chapter is
-one module in `js/chapters/` that follows the same small contract (`mount`, `update`, `enter`, `leave`),
-documented at the top of `main.js`. Shared helpers are in `util.js` (math, easing, color scales, date
-formatting, the scroll lock that holds the page while an animation plays).
+`site/story/js/main.js` is where everything starts. It loads the data (`data.js`), sets up the shared 3D world
+and mounts the chapters in order. As you scroll, each chapter gets told how far through it you are, from 0 to 1.
+Every chapter is its own module in `js/chapters/` with the same few functions (`mount`, `update`, `enter`,
+`leave`), and the top of `main.js` explains how they fit together. Shared helpers live in `util.js`: math,
+easing, color scales, date formatting, and the scroll lock that holds the page still while an animation plays.
 
-| # | Chapter | Module | Helpers |
+| # | Chapter | Module | Main helpers |
 | --- | --- | --- | --- |
 | 1 | 64 Tomorrows (title, 3D Harvard Yard) | `chapters/hero.js` | `world/` (Three.js scene, campus, sky, HUD) |
 | 2 | Your weather app | `chapters/phone.js` | `phone/` |
 | 3 | 64 forecasts (one app splits into 64) | `chapters/grid64.js` | `phone/` |
 | 4 | The spread grows | `chapters/spread.js` | `spread/chart.js` |
-| 5 | Why it happens (butterfly effect) | `chapters/why.js` | `why/lorenz.js` |
+| 5 | Why it happens (the butterfly effect) | `chapters/why.js` | `why/lorenz.js` |
 | 6 | Wind | `chapters/wind.js` | `spread/windscene.js` |
 | 7 | One number | `chapters/lying.js` | |
 | 8 | A whole curve (probability distributions) | `chapters/pdfs.js` | `pdfs/common.js` |
@@ -106,9 +111,10 @@ formatting, the scroll lock that holds the page while an animation plays).
 | 10 | The Northeast (uncertainty map) | `chapters/northeast.js` | `northeast/` (terrain, shaders, geo) |
 | 11 | Do you care? | `chapters/care.js` | |
 | 12 | Walking to class (jacket decision) | `chapters/jacket.js` | `decide/yard.js`, `decide/common.js` |
-| 13 | A lawn party (long-range planning) | `chapters/party.js` | `decide/partyScene.js`, `decide/common.js` |
+| 13 | A lawn party (planning ahead) | `chapters/party.js` | `decide/partyScene.js`, `decide/common.js` |
 | 14 | Takeaways, credits, butterfly-effect explorer | `chapters/finale.js` | `chaos/explorer.js` |
 
-The 64 forecast tracks shown for Harvard Yard are reconstructed from the published ensemble percentiles,
-because the raw members aren't public. DATA.md explains how. The lawn-party chapter uses synthetic weather,
-and the page says so.
+Two things to know about the data on screen. Google doesn't publish the 64 raw forecasts, only percentiles of
+them, so the 64 Harvard Yard forecast lines are rebuilt from those percentiles (DATA.md has how). And the lawn
+party chapter uses made-up weather, because the real forecast for that afternoon was dry and wouldn't have shown
+much. The page labels it as synthetic.

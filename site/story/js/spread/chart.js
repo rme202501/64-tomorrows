@@ -1,3 +1,4 @@
+/** Chapter "The spread grows": the self-drawing Harvard Yard spread chart (SVG). */
 import { smoothstep } from "../util.js";
 
 /**

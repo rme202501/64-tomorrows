@@ -108,7 +108,7 @@ export function loadNortheast() {
 }
 
 let geoPromise;
-/** US state outlines + land (topojson in data/geo/) */
+/** US state outlines + land (topojson in site/story/data/geo/) */
 export function loadGeo() {
   geoPromise ??= Promise.all([
     d3.json(new URL("geo/states-10m.json", base).href),

@@ -31,6 +31,7 @@ const SMOOTH_S = 0.12;
 
 gsap.registerPlugin(ScrollTrigger);
 
+/* Fallbacks: if a module fails to load (e.g. the three.js CDN is down), the rest of the story still runs. */
 const noop = () => {};
 const stubWorld = new Proxy({ ready: Promise.resolve() }, {
   get: (t, k) => (k in t ? t[k] : noop),
@@ -90,7 +91,6 @@ async function boot() {
     },
     active: null,
   };
-  window.__story = ctx;
 
   const tag = document.getElementById("archive-tag");
   const made = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: data.meta.tz ?? "America/New_York" }).format(data.init);
